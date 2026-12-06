@@ -11,6 +11,7 @@ format:
     linkcolor: "#1660A8"
     include-in-header:
       text: |
+        <meta name="darkreader-lock">  <!-- keep the chart colours in dark-mode extensions -->
         <style>
           /* Plain look: white bar, square cards, the theme's ink, ink_soft, focus and context colours */
           .navbar { background-color: #FFFFFF !important; border-bottom: 1px solid #E3E7EA; }
