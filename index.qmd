@@ -1,0 +1,369 @@
+---
+title: "Did Safari's decline stop at the EU's border?"
+author: "Zhiyang (Chris) Cheng"
+format:
+  dashboard:
+    orientation: columns
+    scrolling: true
+    embed-resources: true
+    mainfont: "Helvetica Neue, Arial, Liberation Sans, sans-serif"
+    fontcolor: "#1F2A33"
+    linkcolor: "#1660A8"
+    include-in-header:
+      text: |
+        <style>
+          /* Plain look: white bar, square cards, the theme's ink, ink_soft, focus and context colours */
+          .navbar { background-color: #FFFFFF !important; border-bottom: 1px solid #E3E7EA; }
+          .navbar .navbar-title, .navbar .nav-link { color: #1F2A33 !important; }
+          .navbar .nav-link.active { font-weight: 700; background: none !important;
+            border-bottom: 2px solid #1660A8; }
+          .card { border-radius: 0; box-shadow: none; border-color: #E3E7EA; }
+          .card-header { background: #FFFFFF; font-weight: 700; color: #1F2A33; }
+          .note { color: #4F5B66; font-size: 0.82rem; line-height: 1.4; margin: 2px 0 6px; }
+          .legend { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 0.78rem; margin: 6px 0 0; }
+          .swatch { display: inline-block; width: 16px; height: 11px; margin-right: 5px; }
+          .swatch.eu { border: 1.5px solid #1660A8; }
+          .controls { display: flex !important; flex-direction: row !important; align-items: center;
+            gap: 8px; margin: 0 0 6px; }
+          .controls, .note, .legend, #numbers, .html-widget { flex: 0 0 auto !important; }
+          .controls select, .controls button { font-size: 0.85rem; color: #1F2A33; background: white;
+            border: 1px solid #87929C; border-radius: 3px; padding: 4px 8px; }
+          .controls select { flex: 1 1 auto !important; min-width: 0; }
+          .controls button { flex: 0 0 auto !important; }
+          #numbers { font-size: 0.9rem; margin: 6px 0 0; }
+        </style>
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+packages <- c("tidyverse", "sf", "rnaturalearth", "rnaturalearthdata", "plotly", "crosstalk",
+              "htmltools", "jsonlite")
+install.packages(setdiff(packages, rownames(installed.packages())),
+                 repos = "https://cloud.r-project.org")
+library(tidyverse)
+library(sf)
+library(rnaturalearth)
+library(plotly)
+library(crosstalk)
+library(htmltools)
+source("theme_project.R")  # version 2: increase purple, no data gray
+sf_use_s2(FALSE)  # crop in flat coordinates, not on the sphere
+```
+
+```{r}
+#| label: data
+#| include: false
+
+eu27 <- c("AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR",
+          "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK",
+          "SI", "ES", "SE")
+outside_europe <- c("AU", "US", "JP", "KR", "CA")
+
+# Statcounter: one csv per country, country code at the end of the file name
+safari <- list.files("data/raw/statcounter", "mobile_browser", full.names = TRUE) %>%
+  map_dfr(~ read_csv(.x, show_col_types = FALSE) %>%
+            transmute(iso2 = str_sub(basename(.x), -6, -5), month = Date, safari = Safari))
+ios <- list.files("data/raw/statcounter", "mobile_os", full.names = TRUE) %>%
+  map_dfr(~ read_csv(.x, show_col_types = FALSE) %>%
+            transmute(iso2 = str_sub(basename(.x), -6, -5), month = Date, ios = iOS))
+
+# Kosovo is all zeros until Statcounter starts covering it in June 2022
+monthly <- inner_join(safari, ios, by = c("iso2", "month")) %>%
+  filter(ios > 0) %>%
+  mutate(date = ym(month))
+
+# EU-27 average weighted by population x internet use. No 2026 weights yet, so 2026 uses 2025.
+population <- read_csv("data/raw/eurostat/demo_pjan.csv", show_col_types = FALSE) %>%
+  transmute(iso2 = if_else(geo == "EL", "GR", geo), year = TIME_PERIOD, population = OBS_VALUE)
+internet <- read_csv("data/raw/eurostat/isoc_ci_ifp_iu.csv", show_col_types = FALSE) %>%
+  transmute(iso2 = if_else(geo == "EL", "GR", geo), year = TIME_PERIOD, internet = OBS_VALUE)
+
+eu <- monthly %>%
+  filter(iso2 %in% eu27) %>%
+  mutate(year = pmin(year(date), 2025)) %>%
+  left_join(population, by = c("iso2", "year")) %>%
+  left_join(internet, by = c("iso2", "year")) %>%
+  group_by(date) %>%
+  summarise(safari = weighted.mean(safari, population * internet),
+            ios = weighted.mean(ios, population * internet)) %>%
+  mutate(iso2 = "EU27")
+
+# Country names for the tooltips and the list
+country_names <- ne_countries(scale = 50, returnclass = "sf") %>%
+  st_drop_geometry() %>%
+  slice_max(pop_est, n = 1, by = iso_a2_eh) %>%  # Australia, not its island territories
+  transmute(iso2 = iso_a2_eh,
+            name = recode(admin, "Republic of Serbia" = "Serbia", "Aland" = "Åland",
+                          "United States of America" = "United States",
+                          "Vatican" = "Vatican City")) %>%
+  add_row(iso2 = "EU27", name = "EU-27")
+
+# Ratio = 100 x Safari share / iOS share, every month (the line chart)
+ratios <- bind_rows(monthly, eu) %>%
+  mutate(ratio = 100 * safari / ios) %>%
+  left_join(country_names, by = "iso2")
+
+# Average it before and after the choice screen, leaving out March 2024 (the dotted lines),
+# and take the difference (the map and the bars)
+averages <- ratios %>%
+  mutate(period = case_when(date < ym("2024-03") ~ "before",
+                            date > ym("2024-03") ~ "after")) %>%
+  filter(!is.na(period)) %>%
+  group_by(iso2, name, period) %>%
+  summarise(average = mean(ratio), start = min(date), end = max(date), .groups = "drop")
+
+change <- averages %>%
+  select(iso2, name, period, average) %>%
+  pivot_wider(names_from = period, values_from = average) %>%
+  mutate(change = after - before,
+         class = case_when(change > 0 ~ "Increased",
+                           change > -4 ~ "Fell by less than 4",
+                           change > -8 ~ "Fell by 4 to 8",
+                           change > -12 ~ "Fell by 8 to 12",
+                           TRUE ~ "Fell by 12 or more"),
+         tooltip = sprintf("<b>%s</b><br>Average before: %.1f<br>Average after: %.1f<br>Change: %.1f points",
+                           name, before, after, change))
+
+# Orange steps for falls; an increase is purple and no data gray, so blue marks only the EU
+pal <- project_palettes$difference
+oranges <- colorRampPalette(c(pal[["none"]], pal[["decrease"]]), space = "Lab")(5)
+class_colours <- c("Fell by 12 or more" = oranges[5], "Fell by 8 to 12" = oranges[4],
+                   "Fell by 4 to 8" = oranges[3], "Fell by less than 4" = oranges[2],
+                   "Increased" = pal[["increase"]], "No data" = project_colors[["missing"]])
+
+# Countries in the EU's equal-area projection (EPSG:3035), cut to Europe and simplified
+# to 2 km to keep the page small. iso_a2_eh because iso_a2 is -99 for France.
+world <- ne_countries(scale = 50, returnclass = "sf") %>%
+  select(iso2 = iso_a2_eh, admin) %>%
+  st_crop(c(xmin = -45, xmax = 75, ymin = 20, ymax = 80)) %>%
+  st_transform(3035) %>%
+  st_crop(c(xmin = 1.75e6, xmax = 7.35e6, ymin = 1.35e6, ymax = 5.45e6)) %>%
+  st_simplify(dTolerance = 2000, preserveTopology = TRUE) %>%
+  st_cast("MULTIPOLYGON") %>%  # plotly needs one geometry type
+  left_join(select(change, -name), by = "iso2") %>%
+  left_join(country_names, by = "iso2")
+europe <- filter(world, !is.na(change))
+no_data <- filter(world, admin == "Northern Cyprus")  # not in Statcounter
+other_land <- filter(world, is.na(change), admin != "Northern Cyprus")
+eu_border <- world %>% filter(iso2 %in% eu27) %>% summarise() %>% st_boundary()
+
+# The sentence under the line chart, for the EU-27 and for each country when it is selected
+eu_numbers <- change %>% filter(iso2 == "EU27")
+eu_sentence <- sprintf("<b>EU-27</b>: %.1f before, %.1f after, a change of %.1f points.",
+                       eu_numbers$before, eu_numbers$after, eu_numbers$change)
+sentences <- change %>%
+  filter(iso2 != "EU27") %>%
+  mutate(text = sprintf("<b>%s</b>: %.1f before, %.1f after, a change of %.1f points. %s",
+                        name, before, after, change, eu_sentence))
+```
+
+```{r}
+#| label: figure-parts
+#| include: false
+
+# Theme colours and font. Theme sizes are in points; plotly uses pixels (x 4/3).
+col <- project_colors
+font <- list(family = "Helvetica Neue, Arial, Liberation Sans, sans-serif",
+             color = col[["ink"]], size = project_type$axis_text * 4 / 3)
+hover_style <- list(bgcolor = col[["paper"]], bordercolor = col[["context"]], font = font)
+
+# All three charts key their data by country name in one crosstalk group, "Country",
+# so a click on a country in any chart selects it in all of them.
+
+# Map: one trace per country (split), so a click anywhere inside a country selects it
+map <- plot_ly(height = 380, colors = class_colours) %>%
+  add_sf(data = other_land, color = I(col[["grid"]]), stroke = I(col[["paper"]]),
+         span = I(0.5), alpha = 1) %>%
+  add_sf(data = no_data, color = I(class_colours[["No data"]]), stroke = I(col[["paper"]]),
+         span = I(0.5), alpha = 1, text = "<b>Northern Cyprus</b><br>No data",
+         hoverinfo = "text", hoveron = "fills") %>%
+  add_sf(data = highlight_key(europe, ~name, group = "Country"), split = ~name,
+         color = ~class, stroke = I(col[["paper"]]), span = I(0.5), alpha = 1,
+         text = ~tooltip, hoverinfo = "text", hoveron = "fills") %>%
+  add_sf(data = eu_border, color = I(col[["focus"]]), span = I(1.1)) %>%
+  layout(font = font, hoverlabel = hover_style, showlegend = FALSE, dragmode = FALSE,
+         xaxis = list(visible = FALSE, fixedrange = TRUE),
+         yaxis = list(visible = FALSE, fixedrange = TRUE, scaleanchor = "x"),
+         margin = list(l = 0, r = 0, t = 0, b = 0)) %>%
+  config(displayModeBar = FALSE) %>%
+  # selected country: dark outline, nothing else fades
+  highlight(on = "plotly_click", opacityDim = 1,
+            selected = attrs_selected(line = list(color = col[["ink"]], width = 2.5))) %>%
+  # the gray land and the EU outline must not take the hover from the countries
+  style(hoverinfo = "skip", traces = c(1, nrow(europe) + 3))
+
+# Outside Europe: the EU-27 first, then the other five by size of fall
+outside <- change %>%
+  filter(iso2 %in% c("EU27", outside_europe)) %>%
+  arrange(iso2 != "EU27", change) %>%
+  mutate(label = if_else(iso2 == "JP", "Japan*", name),
+         label = factor(label, levels = rev(label)))
+eu_bar <- filter(outside, iso2 == "EU27")
+
+bars <- plot_ly(height = 210, colors = class_colours) %>%
+  add_bars(data = highlight_key(filter(outside, iso2 != "EU27"), ~name, group = "Country"),
+           x = ~change, y = ~label, color = ~class, text = ~sprintf("%.1f", change),
+           hovertext = ~tooltip, hoverinfo = "text") %>%
+  add_bars(data = eu_bar, x = ~change, y = ~label, color = I(class_colours[[eu_bar$class]]),
+           text = ~sprintf("%.1f", change), hovertext = ~tooltip, hoverinfo = "text",
+           marker = list(line = list(color = col[["focus"]], width = 2))) %>%
+  layout(font = font, hoverlabel = hover_style, showlegend = FALSE, dragmode = FALSE,
+         barmode = "overlay", bargap = 0.35,
+         xaxis = list(title = "Change in ratio points", range = c(-17.5, 0.5),
+                      fixedrange = TRUE, gridcolor = col[["grid"]], zerolinecolor = col[["context"]]),
+         yaxis = list(title = "", fixedrange = TRUE),
+         margin = list(l = 95, r = 10, t = 0, b = 40)) %>%
+  style(textposition = "outside", textfont = list(color = col[["ink"]])) %>%
+  config(displayModeBar = FALSE) %>%
+  highlight(on = "plotly_click", opacityDim = 1,
+            selected = attrs_selected(marker = list(line = list(color = col[["ink"]], width = 2.5))))
+
+# Monthly lines: every country light gray, the EU-27 blue. The dotted averages are
+# always on for the EU-27; each country's are invisible (opacity 0) until it is selected.
+lines <- ratios %>%
+  filter(iso2 != "EU27") %>%
+  left_join(select(change, iso2, before, after, change), by = "iso2") %>%
+  mutate(tooltip = sprintf("<b>%s</b>, %s: %.1f<br>Averages: %.1f before, %.1f after (%.1f)",
+                           name, format(date, "%b %Y"), ratio, before, after, change))
+eu_line <- filter(ratios, iso2 == "EU27")
+
+trend <- plot_ly(highlight_key(lines, ~name, group = "Country"), height = 520) %>%
+  group_by(name) %>%
+  add_lines(x = ~date, y = ~ratio, color = I(col[["context_light"]]), line = list(width = 0.8),
+            text = ~tooltip, hoverinfo = "text") %>%
+  ungroup() %>%
+  add_segments(data = highlight_key(filter(averages, iso2 != "EU27"), ~name, group = "Country"),
+               x = ~start, xend = ~end, y = ~average, yend = ~average, opacity = 0,
+               color = I(col[["ink"]]), line = list(width = 1.6, dash = "dot")) %>%
+  add_segments(data = filter(averages, iso2 == "EU27"),
+               x = ~start, xend = ~end, y = ~average, yend = ~average,
+               color = I(col[["focus"]]), line = list(width = 1.6, dash = "dot")) %>%
+  add_lines(data = eu_line, x = ~date, y = ~ratio, color = I(col[["focus"]]),
+            line = list(width = 2.8), hoverinfo = "text",
+            text = ~sprintf("<b>EU-27</b>, %s: %.1f", format(date, "%b %Y"), ratio)) %>%
+  layout(font = font, hoverlabel = hover_style, showlegend = FALSE, dragmode = FALSE,
+         xaxis = list(title = "", range = c("2021-12-01", "2026-11-15"), fixedrange = TRUE,
+                      showgrid = FALSE, tickvals = paste0(2022:2026, "-01-01"),
+                      ticktext = 2022:2026),
+         yaxis = list(title = "", range = c(16, 102), tickvals = seq(20, 100, 20),
+                      fixedrange = TRUE, gridcolor = col[["grid"]], zeroline = FALSE),
+         margin = list(l = 32, r = 52, t = 28, b = 30),
+         # the dashed policy-date line, labelled as in my other charts
+         shapes = list(list(type = "line", x0 = policy_date, x1 = policy_date,
+                            y0 = 0, y1 = 1, yref = "paper",
+                            line = list(color = col[["reference"]], width = 1, dash = "dash"))),
+         annotations = list(
+           list(x = policy_date, y = 1.03, yref = "paper", showarrow = FALSE,
+                text = "<i>DMA obligations apply (EU)</i>",
+                font = list(size = project_type$annotation * 4 / 3, color = col[["ink_soft"]])),
+           list(x = max(eu_line$date), y = last(eu_line$ratio), text = "<b>EU-27</b>",
+                xanchor = "left", xshift = 6, showarrow = FALSE,
+                font = list(size = project_type$label * 4 / 3, color = col[["focus"]])))) %>%
+  style(hoverinfo = "skip", traces = 2:3) %>%  # the dotted averages take no hover
+  config(displayModeBar = FALSE) %>%
+  highlight(on = "plotly_click", color = col[["ink"]], opacityDim = 1,
+            selected = attrs_selected(line = list(width = 2.4)))
+
+# A country list (for microstates too small to click) and a Clear button.
+# Both set the same crosstalk selection as a click; null clears it.
+list_names <- change %>%
+  filter(iso2 != "EU27") %>%
+  mutate(group = case_when(iso2 %in% eu27 ~ "EU member states",
+                           iso2 %in% outside_europe ~ "Outside Europe",
+                           TRUE ~ "Rest of Europe")) %>%
+  arrange(name, .locale = "en")
+country_list <- tags$select(
+  id = "country-list", `aria-label` = "Choose a country",
+  tags$option(value = "", "Choose a country…"),
+  map(c("EU member states", "Rest of Europe", "Outside Europe"), function(g) {
+    tags$optgroup(label = g, map(filter(list_names, group == g)$name, ~ tags$option(.x)))
+  }))
+selection_script <- tags$script(HTML(paste0("
+  var sentences = ", jsonlite::toJSON(setNames(as.list(sentences$text), sentences$name), auto_unbox = TRUE), ";
+  var euSentence = ", jsonlite::toJSON(paste(eu_sentence, "Pick a country to compare."), auto_unbox = TRUE), ";
+  var selection = new crosstalk.SelectionHandle('Country');
+  var list = document.getElementById('country-list');
+  var numbers = document.getElementById('numbers');
+  function choose(names) {
+    crosstalk.var('plotlySelectionHistory').set(null);  // plotly's memory of past clicks
+    selection.set(names);
+  }
+  list.addEventListener('change', function () { choose(list.value ? [list.value] : null); });
+  document.getElementById('clear').addEventListener('click', function () { choose(null); });
+  // a click on a chart shows the selected country in the list and its numbers under the chart
+  selection.on('change', function (e) {
+    list.value = e.value ? e.value[0] : '';
+    numbers.innerHTML = e.value ? sentences[e.value[0]] : euSentence;
+  });
+")))
+
+map_legend <- div(
+  class = "legend",
+  imap(class_colours, ~ span(span(class = "swatch", style = paste0("background:", .x)), .y)),
+  span(span(class = "swatch eu"), "EU member state"))
+```
+
+# Explore
+
+## Column {width="45%"}
+
+```{r}
+#| title: "How much did Safari's ratio change?"
+#| padding: 8px
+
+tagList(
+  p(class = "note", "Ratio points: average of Apr 2024 to Aug 2026 minus average of Jan 2022 to Feb 2024.",
+    "Hover for numbers; click a country to see its line."),
+  map,
+  map_legend)
+```
+
+```{r}
+#| title: "Outside Europe, for comparison"
+#| padding: 8px
+
+tagList(
+  bars,
+  p(class = "note", "*Japan has had its own choice screen since December 2025."))
+```
+
+## Column {width="55%"}
+
+```{r}
+#| title: "Did the fall last?"
+#| padding: 8px
+
+tagList(
+  p(class = "note", "100 × Safari's share ÷ iOS's share of mobile page views, monthly.",
+    "Blue: EU-27. Gray: every other country. Dotted: averages before and after."),
+  div(class = "controls", country_list, tags$button("Clear ✕", type = "button", id = "clear")),
+  trend,
+  p(id = "numbers", HTML(paste(eu_sentence, "Pick a country to compare."))),
+  selection_script)
+```
+
+# About
+
+## Column
+
+::: {.card title="What this shows"}
+In March 2024 Apple began showing a browser choice screen to iPhone users in the 27 countries of the European Union (EU), as the EU's Digital Markets Act (DMA) requires. If the screen moved people away from Safari, Safari should have fallen more inside the EU than outside it. This dashboard lets you check that country by country. It was made for a course project (PPOL 5202, Fall 2026) that advises a hypothetical client, the Australian Treasury, on its own Digital Competition Regime.
+
+**Measure.** 100 × Safari's share ÷ iOS's share of mobile page views. iOS is the iPhone's operating system and Safari runs only on Apple devices, so the ratio is roughly Safari's share of iPhone browsing. Statcounter counts page views on websites that use its tracker, not people.
+
+**Periods.** The map and the bars compare the average for January 2022 to February 2024 with April 2024 to August 2026. March 2024, the rollout month, is left out. A change of −10 means the ratio fell 10 points, not 10%.
+
+**EU-27.** Member states are weighted by population × the share of people aged 16–74 who use the internet (Eurostat). There are no 2026 weights yet, so 2026 uses 2025.
+
+**Limits.** These are descriptive comparisons. They cannot isolate the effect of the choice screen, and a fall in Safari's share of page views is not the same as people switching browsers.
+:::
+
+::: {.card title="Sources"}
+[Statcounter Global Stats](https://gs.statcounter.com/), monthly mobile browser and mobile operating system shares, January 2022 to August 2026, for 60 countries and territories (CC BY-SA 3.0). Eurostat [population](https://ec.europa.eu/eurostat/databrowser/view/demo_pjan/default/table) and [internet use](https://ec.europa.eu/eurostat/databrowser/view/isoc_ci_ifp_iu/default/table). Natural Earth 1:50m boundaries, equal-area projection for Europe (EPSG:3035). Kosovo's data start in June 2022; Northern Cyprus has none. Choice screen dates: Apple's announcements for the [EU](https://www.apple.com/newsroom/2024/01/apple-announces-changes-to-ios-safari-and-the-app-store-in-the-european-union/) and [Japan](https://www.apple.com/newsroom/2025/12/apple-announces-changes-to-ios-in-japan/). Download links, dates and checksums are in `data/raw/MANIFEST.csv`.
+:::
