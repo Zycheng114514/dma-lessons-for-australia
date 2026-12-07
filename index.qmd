@@ -298,15 +298,16 @@ animation <- plot_ly(height = 600, colors = c("EU member state" = col[["focus"]]
   add_text(data = stamp, x = 2, y = 101, frame = ~month, text = ~label, textposition = "middle right",
            textfont = list(color = col[["ink_soft"]], size = 15), hoverinfo = "skip", showlegend = FALSE) %>%
   layout(font = font_px, hoverlabel = hover_style, dragmode = FALSE,
-         legend = list(orientation = "h", x = 0, y = -0.18),
+         legend = list(orientation = "h", x = 1, xanchor = "right", y = 1.02, yanchor = "bottom"),
          xaxis = list(title = "iOS share of mobile page views (%)", range = c(0, 90), fixedrange = TRUE,
                       gridcolor = col[["grid"]], zeroline = FALSE),
          yaxis = list(title = "100 × Safari's share ÷ iOS's share", range = c(38, 104), fixedrange = TRUE,
                       gridcolor = col[["grid"]], zeroline = FALSE),
-         margin = list(l = 60, r = 20, t = 10, b = 40)) %>%
+         margin = list(l = 60, r = 20, t = 30, b = 40)) %>%
   animation_opts(frame = 300, transition = 250, redraw = FALSE) %>%
-  animation_slider(currentvalue = list(visible = FALSE), font = list(color = col[["ink_soft"]])) %>%
-  animation_button(x = 0, xanchor = "left", y = -0.08, yanchor = "top", label = "Play") %>%
+  animation_slider(currentvalue = list(visible = FALSE), font = list(color = col[["ink_soft"]]),
+                   x = 0.09, len = 0.91, y = -0.08, pad = list(t = 30)) %>%
+  animation_button(x = 0, xanchor = "left", y = -0.08, yanchor = "top", pad = list(t = 38), label = "Play") %>%
   config(displayModeBar = FALSE)
 ```
 
