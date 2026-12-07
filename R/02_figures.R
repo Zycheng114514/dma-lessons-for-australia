@@ -64,8 +64,8 @@ fig_law <- ggplot(law, aes(column, mechanism)) +
   geom_point(data = filter(law, proposal), aes(shape = "In a bill or proposal, not yet law"),
              size = 1.4, colour = col[["ink"]]) +
   facet_grid(dimension ~ group, scales = "free", space = "free", switch = "y") +
-  scale_fill_legal_score(name = NULL) +
-  scale_shape_manual(values = 16, name = NULL) +
+  scale_fill_legal_score(name = NULL, guide = guide_legend(order = 2)) +    # fixed order: the dot's key first
+  scale_shape_manual(values = 16, name = NULL, guide = guide_legend(order = 1)) +
   scale_x_discrete(position = "top") +
   labs(title = "The DMA gave the EU all 16 protections at once; Australia has partial cover for 2",
        subtitle = paste0("Legal protection for each mechanism of the Contestability Index. Under each name: the legal index, ",

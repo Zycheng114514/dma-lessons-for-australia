@@ -41,6 +41,41 @@ format:
           code { color: #1F2A33; background: #F2F4F5; }
           #numbers { font-size: 0.9rem; margin: 6px 0 0; }
           svg text { font-family: "Helvetica Neue", Arial, "Liberation Sans", sans-serif !important; }
+          .explorer-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; }
+          /* The menu button (phones) is drawn for a dark bar; draw it in ink on the white bar */
+          #quarto-dashboard-header .navbar-toggler { border-color: #CDD3D8; }
+          #quarto-dashboard-header .navbar-toggler-icon { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='%231F2A33' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") !important; }
+          /* Narrow screens (tablets, phones, half-width windows): each page's sidebar sits above its
+             charts instead of beside them and stays open, because it holds the page's takeaway;
+             everything is as tall as its content, as Quarto already does on phones */
+          @media (max-width: 991.98px) {
+            .quarto-dashboard .bslib-grid { grid-template-rows: minmax(1em, max-content) !important; }
+            .quarto-dashboard .dashboard-sidebar-container,
+            .quarto-dashboard .bslib-sidebar-layout,
+            .quarto-dashboard .bslib-sidebar-layout > .main { height: auto !important; }
+            .quarto-dashboard .bslib-sidebar-layout[data-bslib-sidebar-open="desktop"] {
+              --bslib-sidebar-js-init-collapsed: false; display: flex !important; flex-direction: column; }
+            .quarto-dashboard .bslib-sidebar-layout > .sidebar,
+            .quarto-dashboard .bslib-sidebar-layout > .sidebar[hidden] {
+              display: block !important; order: -1; flex: 0 0 auto !important; width: 100% !important;
+              height: auto !important; max-height: none !important; visibility: visible !important; transform: none !important;
+              border-right: none !important; border-bottom: 1px solid #E3E7EA !important; }
+            .quarto-dashboard .bslib-sidebar-layout > .main {
+              flex: 0 0 auto !important; opacity: 1 !important; padding-left: var(--bslib-sidebar-padding, 1rem) !important; }
+          }
+          /* When the page links do not fit beside the title, they move to their own row */
+          @media (min-width: 768px) {
+            .navbar .navbar-container { flex-wrap: wrap !important; }
+            .navbar .navbar-nav { flex-wrap: wrap; }
+            .navbar .nav-link { white-space: nowrap; }
+          }
+          @media (min-width: 768px) and (max-width: 991.98px) {
+            .navbar .nav-link { padding-left: 0.5rem !important; padding-right: 0.5rem !important; }
+          }
+          /* Phones: the explorer's map and line chart one above the other */
+          @media (max-width: 767.98px) {
+            .explorer-grid { grid-template-columns: 1fr; }
+          }
         </style>
 execute:
   echo: false
@@ -63,7 +98,7 @@ library(plotly)
 library(crosstalk)
 library(htmltools)
 source("R/theme_project.R")
-source("R/02_figures.R")  # the six ggplot figures and the processed tables
+source("R/02_figures.R")  # the eleven ggplot figures and the processed tables
 sf_use_s2(FALSE)
 
 # ggiraph: hover highlights the row or country, tooltips in the theme's colours
@@ -409,7 +444,7 @@ interactive(fig_europe, 10, 7.6)
 div(class = "explorer",
   p(class = "note", "Hover for numbers. Click a country, or pick one from the list, to see its monthly line",
     "and its averages next to the EU-27's. Clear resets."),
-  div(style = "display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px;",
+  div(class = "explorer-grid",
       div(h6("How much did the ratio change?"),
           p(class = "note", "Average of Apr 2024 to Aug 2026 minus Jan 2022 to Feb 2024, in ratio points."),
           map, map_legend,
