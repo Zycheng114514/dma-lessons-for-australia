@@ -304,48 +304,6 @@ map_legend <- div(
   span(span(class = "swatch eu"), "EU member state"))
 ```
 
-```{r}
-#| label: animation
-#| include: false
-
-# Every country as a dot, month by month (plotly frames). ids keep each dot the same
-# country from frame to frame, so it moves instead of jumping.
-moving <- country_month %>%
-  filter(group %in% c("EU member state", "Rest of Europe", "Outside Europe")) %>%
-  mutate(role = if_else(group == "EU member state", "EU member state", "Not in the EU"),
-         tooltip = sprintf("<b>%s</b>, %s<br>iOS share: %.1f%%<br>Safari ratio: %.1f", name,
-                           format(date, "%b %Y"), ios, ratio))
-stamp <- distinct(moving, month, date) %>%
-  mutate(label = if_else(date >= ym("2024-03"), paste(format(date, "%b %Y"), "· EU choice screen in place"),
-                         format(date, "%b %Y")))
-australia <- filter(moving, iso2 == "AU")
-
-animation <- plot_ly(height = 600, colors = c("EU member state" = col[["focus"]], "Not in the EU" = col[["context"]])) %>%
-  add_markers(data = moving, x = ~ios, y = ~ratio, frame = ~month, ids = ~iso2, color = ~role,
-              marker = list(size = 10, opacity = 0.8, line = list(color = col[["paper"]], width = 0.6)),
-              text = ~tooltip, hoverinfo = "text") %>%
-  add_markers(data = australia, x = ~ios, y = ~ratio, frame = ~month, ids = ~paste0(iso2, "-ring"),
-              marker = list(size = 16, color = "rgba(0,0,0,0)", line = list(color = col[["ink"]], width = 1.6)),
-              hoverinfo = "skip", showlegend = FALSE) %>%
-  add_text(data = australia, x = ~ios, y = ~ratio, frame = ~month, ids = ~paste0(iso2, "-label"),
-           text = "Australia", textposition = "middle right", textfont = list(color = col[["ink"]], size = 13),
-           hoverinfo = "skip", showlegend = FALSE) %>%
-  add_text(data = stamp, x = 2, y = 101, frame = ~month, text = ~label, textposition = "middle right",
-           textfont = list(color = col[["ink_soft"]], size = 15), hoverinfo = "skip", showlegend = FALSE) %>%
-  layout(font = font_px, hoverlabel = hover_style, dragmode = FALSE,
-         legend = list(orientation = "h", x = 1, xanchor = "right", y = 1.02, yanchor = "bottom"),
-         xaxis = list(title = "iOS share of mobile page views (%)", range = c(0, 90), fixedrange = TRUE,
-                      gridcolor = col[["grid"]], zeroline = FALSE),
-         yaxis = list(title = "100 × Safari's share ÷ iOS's share", range = c(38, 104), fixedrange = TRUE,
-                      gridcolor = col[["grid"]], zeroline = FALSE),
-         margin = list(l = 60, r = 20, t = 30, b = 40)) %>%
-  animation_opts(frame = 300, transition = 250, redraw = FALSE) %>%
-  animation_slider(currentvalue = list(visible = FALSE), font = list(color = col[["ink_soft"]]),
-                   x = 0.09, len = 0.91, y = -0.08, pad = list(t = 30)) %>%
-  animation_button(x = 0, xanchor = "left", y = -0.08, yanchor = "top", pad = list(t = 38), label = "Play") %>%
-  config(displayModeBar = FALSE)
-```
-
 # Summary {#summary}
 
 ## Row
@@ -420,18 +378,13 @@ Safari fell `{r} change_of("EU27")` ratio points in the EU and `{r} change_of("A
 
 Averages can mislead: Ireland, the EU's largest fall (`{r} change_of("IE")`), dropped from `{r} ireland[1]` in February 2024 to `{r} ireland[2]` in July 2024 and was back to `{r} ireland[3]` by October 2025.
 
-[Six views: the map, the EU against five countries, every European country's line, a country explorer, an animation and the search engines.]{.note}
+[Four views: the map, every European country's line, a country explorer and the search engines.]{.note}
 
 ## Row {.tabset}
 
 ```{r}
 #| title: "Map"
 interactive(fig_map, 10, 7)
-```
-
-```{r}
-#| title: "EU against five countries"
-interactive(fig_safari, 10, 6.2)
 ```
 
 ```{r}
@@ -458,14 +411,6 @@ div(class = "explorer",
           trend,
           p(id = "numbers", HTML(paste(eu_sentence, "Pick a country to compare."))))),
   selection_script)
-```
-
-```{r}
-#| title: "Watch it move"
-div(class = "explorer",
-  p(class = "note", "Each dot is a country, month by month from January 2022 to August 2026. Press Play, or drag",
-    "the slider. Higher means more of iPhone browsing stays in Safari. Blue: EU member states. Ring: Australia."),
-  animation)
 ```
 
 ```{r}

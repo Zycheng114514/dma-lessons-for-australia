@@ -1,5 +1,5 @@
 # 02_figures.R
-# Builds the eleven ggplot figures from the tables in data/processed. index.qmd makes them
+# Builds the ten ggplot figures from the tables in data/processed. index.qmd makes them
 # interactive with ggiraph; slides.qmd prints some of them as static images.
 # Source it after R/theme_project.R:  source("R/02_figures.R")
 
@@ -421,62 +421,7 @@ fig_slope <- ggplot(slope, aes(date, index, group = place)) +
   theme_project() +
   theme(strip.text = element_text(size = 11, face = "bold", hjust = 0))
 
-# 8. Safari over time: the EU-27 and the five countries of Exercise 1 ------------------------
-places <- c(EU27 = "EU-27 (weighted average)", US = "United States", GB = "United Kingdom",
-            CH = "Switzerland", AU = "Australia", JP = "Japan")
-six <- country_month %>%
-  filter(iso2 %in% names(places)) %>%
-  left_join(select(country_change, iso2, change), by = "iso2") %>%
-  mutate(panel = sprintf("%s: %.1f", places[iso2], change),
-         panel = fct_reorder(panel, match(iso2, names(places))),
-         role = if_else(iso2 == "EU27", "focus", "context"),
-         tooltip = sprintf("<b>%s</b>, %s: %.1f", places[iso2], format(date, "%b %Y"), ratio))
-six_end <- filter(six, month == "2026-08")
-rule_labels <- six %>%
-  distinct(iso2, panel) %>%
-  mutate(label = if_else(iso2 == "EU27", "DMA obligations\napply, Mar 2024", "EU date"))
-japan_screen <- six %>%
-  distinct(iso2, panel) %>%
-  filter(iso2 == "JP") %>%
-  mutate(date = as.Date("2025-12-15"), label = "Japan's own\nscreen")
-# One-month drops in the United States and Australia, as the Exercise 1 feedback asked
-dips <- six %>%
-  filter(iso2 %in% c("US", "AU")) %>%
-  group_by(iso2) %>%
-  slice_min(ratio, n = 1) %>%
-  ungroup() %>%
-  mutate(label = paste0(format(date, "%b %Y"), ": one-month\ndrop to ", sprintf("%.1f", ratio)))
-
-fig_safari <- ggplot(six, aes(date, ratio)) +
-  policy_rule() +
-  policy_label(data = rule_labels, y = 100) +
-  geom_vline(data = japan_screen, aes(xintercept = date), linetype = "22", linewidth = 0.45,
-             colour = col[["reference"]]) +
-  geom_text(data = japan_screen, aes(date, 64, label = label), hjust = 1.05, lineheight = 0.95,
-            size = pt_to_mm(project_type$annotation), fontface = "italic", colour = col[["ink_soft"]], family = font) +
-  geom_line(aes(colour = role), linewidth = 0.9) +
-  geom_point_interactive(aes(colour = role, tooltip = tooltip, data_id = iso2), size = 0.6, alpha = 0.01) +
-  geom_point(data = six_end, aes(colour = role), size = 1.9) +
-  geom_text(data = six_end, aes(label = sprintf("%.1f", ratio), colour = paste0(role, "_text")),
-            nudge_x = 40, hjust = 0, fontface = "bold", size = pt_to_mm(project_type$label), family = font) +
-  geom_text(data = dips, aes(label = label), nudge_x = -45, hjust = 1, vjust = 0.6, lineheight = 0.95,
-            size = pt_to_mm(project_type$annotation), fontface = "italic", colour = col[["ink_soft"]], family = font) +
-  facet_wrap(~ panel, ncol = 3) +
-  scale_colour_manual(values = c(focus = col[["focus"]], context = col[["context"]],
-                                 focus_text = col[["focus"]], context_text = col[["ink_soft"]]), guide = "none") +
-  scale_x_date(breaks = as.Date(paste0(2022:2026, "-01-01")), date_labels = "%Y",
-               expand = expansion(mult = c(0.02, 0.01))) +
-  scale_y_continuous(breaks = seq(60, 100, 10)) +
-  coord_cartesian(xlim = as.Date(c("2022-01-01", "2027-03-01")), ylim = c(60, 100)) +
-  labs(title = "Safari's relative use fell in the EU and elsewhere",
-       subtitle = paste0("100 × Safari's share ÷ iOS's share of mobile page views, monthly. After each name: change in the average,\n",
-                         "Jan 2022 to Feb 2024 vs Apr 2024 to Aug 2026, in ratio points. Labels: August 2026."),
-       x = NULL, y = NULL,
-       caption = paste("Source: Statcounter Global Stats; Eurostat.", project_notes[["page_views"]],
-                       project_notes[["eu_weights"]], sep = "\n")) +
-  theme_project()
-
-# 9. The map: change in the Safari ratio by country, EU border outlined -------------------------
+# 8. The map: change in the Safari ratio by country, EU border outlined -------------------------
 pal <- project_palettes$difference
 oranges <- colorRampPalette(c(pal[["none"]], pal[["decrease"]]), space = "Lab")(5)
 class_colours <- c("Fell by 12 or more" = oranges[5], "Fell by 8 to 12" = oranges[4],
@@ -550,7 +495,7 @@ fig_map <- ggplot() +
         legend.position = "right", legend.justification = "top",
         panel.border = element_rect(colour = col[["grid"]], fill = NA, linewidth = 0.4))
 
-# 10. Every DMA decision over time (Exercise 2, revised after its feedback) ----------------------
+# 9. Every DMA decision over time (Exercise 2, revised after its feedback) ----------------------
 # Designation decisions become one strip; compliance stages get larger marks, and a final
 # decision its own shape, so Apple and Meta's final decisions stand out from Alphabet's findings.
 stage_labels <- c("Designated" = "Designation decision or review",
@@ -615,7 +560,7 @@ fig_timeline <- ggplot() +
         legend.spacing.y = unit(1, "pt"), legend.margin = margin(0, 0, 0, 0),
         legend.text = element_text(size = 9), legend.title = element_text(size = 9.5))
 
-# 11. Formal proceedings by protection, and whether Australia's proposal covers it ---------------
+# 10. Formal proceedings by protection, and whether Australia's proposal covers it ---------------
 obligations <- legal_scores %>%
   filter(place == "Australia") %>%
   select(mechanism_id, mechanism, pipeline) %>%
