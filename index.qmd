@@ -359,11 +359,17 @@ The index's market layer scores what can be observed: whether a choice screen is
 
 In all three EU markets it rose to about half of what the law requires. Most indicators moved from none to partial; only service removal on the App Store reached full.
 
-[Hover over a dot for the evidence behind it.]{.note}
+[Two views: the index of each market against the law, and each indicator. Hover over a dot for the evidence behind it.]{.note}
 
-## Row
+## Row {.tabset}
 
 ```{r}
+#| title: "Law against market"
+interactive(fig_slope, 10, 5.6)
+```
+
+```{r}
+#| title: "Each indicator"
 interactive(fig_market, 10, 7)
 ```
 
@@ -379,12 +385,22 @@ Safari fell `{r} change_of("EU27")` ratio points in the EU and `{r} change_of("A
 
 Averages can mislead: Ireland, the EU's largest fall (`{r} change_of("IE")`), dropped from `{r} ireland[1]` in February 2024 to `{r} ireland[2]` in July 2024 and was back to `{r} ireland[3]` by October 2025.
 
-[Four views: every country's line, a country explorer, an animation and the search engines.]{.note}
+[Six views: the map, the EU against five countries, every European country's line, a country explorer, an animation and the search engines.]{.note}
 
 ## Row {.tabset}
 
 ```{r}
-#| title: "Across Europe"
+#| title: "Map"
+interactive(fig_map, 10, 7)
+```
+
+```{r}
+#| title: "EU against five countries"
+interactive(fig_safari, 10, 6.2)
+```
+
+```{r}
+#| title: "Every European country"
 interactive(fig_europe, 10, 7.6)
 ```
 
@@ -432,12 +448,23 @@ The Commission opened proceedings against Alphabet, Apple and Meta on 25 March 2
 
 Amazon, Booking, ByteDance and Microsoft have faced no formal proceedings.
 
-[Hover over a dot for the decisions behind it.]{.note}
+[Three views: how far each gatekeeper got, every decision over time, and the obligations at issue. Hover over a mark for the decisions behind it.]{.note}
 
-## Row
+## Row {.tabset}
 
 ```{r}
+#| title: "How far each gatekeeper got"
 interactive(fig_stages, 10, 5)
+```
+
+```{r}
+#| title: "Every decision"
+interactive(fig_timeline, 10, 6)
+```
+
+```{r}
+#| title: "Obligations at issue"
+interactive(fig_bars, 10, 5.6)
 ```
 
 # 5 · Australia {#australia}

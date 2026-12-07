@@ -27,7 +27,7 @@ Tested with R 4.6.1, Quarto 1.9.38, tidyverse 2.0.0, readxl 1.5.0.1, sf 1.1.3, r
 | `index.qmd` | The dashboard: a summary page, then one page per step of the argument, then data and methods |
 | `slides.qmd` | The slides that open and close the presentation |
 | `R/01_prepare_data.R` | Reads the raw files and writes the tables in `data/processed/` |
-| `R/02_figures.R` | Builds the six ggplot figures; the dashboard makes them interactive with ggiraph |
+| `R/02_figures.R` | Builds the eleven ggplot figures; the dashboard makes them interactive with ggiraph |
 | `R/theme_project.R` | The project's colours, type and chart conventions (version 2 of the design brief's theme) |
 | `data/raw/` | The inputs, unchanged. `MANIFEST.csv` gives the download link, date and MD5 of each Statcounter and Eurostat file; `contestability_index/` and `dma_cases/` have their own README |
 | `data/processed/` | Tidy tables made by `R/01_prepare_data.R` |

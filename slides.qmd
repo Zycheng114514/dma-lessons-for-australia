@@ -42,7 +42,7 @@ knitr:
 #| label: setup
 #| include: false
 
-packages <- c("tidyverse", "ggiraph", "geofacet", "ragg", "systemfonts")
+packages <- c("tidyverse", "sf", "rnaturalearth", "rnaturalearthdata", "ggiraph", "geofacet", "ragg", "systemfonts")
 install.packages(setdiff(packages, rownames(installed.packages())),
                  repos = "https://cloud.r-project.org")
 library(tidyverse)
@@ -74,6 +74,15 @@ The EU's Digital Markets Act (DMA) has imposed similar obligations on seven larg
 Live dashboard: **[zycheng114514.github.io/dma-lessons-for-australia](https://zycheng114514.github.io/dma-lessons-for-australia/)**
 
 [Data: Contestability Index (legal and market layers), Statcounter page-view shares for 60 countries, Eurostat weights, the European Commission's DMA case register.]{.note}
+
+---
+
+```{r}
+#| label: map
+#| fig-height: 7
+#| fig-alt: "Map of Europe shaded by the change in the Safari-to-iOS ratio, with the 27 EU countries outlined in blue. Most countries on both sides of the EU's eastern border fell by 4 to 12 points; the UK, Norway and Iceland fell by less than 4."
+fig_map
+```
 
 ---
 
