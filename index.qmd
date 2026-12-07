@@ -1,9 +1,9 @@
 ---
-title: "Did Safari's decline stop at the EU's border?"
+title: "The DMA: lessons for Australia"
 author: "Zhiyang (Chris) Cheng"
 format:
   dashboard:
-    orientation: columns
+    orientation: rows
     scrolling: true
     embed-resources: true
     mainfont: "Helvetica Neue, Arial, Liberation Sans, sans-serif"
@@ -11,27 +11,36 @@ format:
     linkcolor: "#1660A8"
     include-in-header:
       text: |
-        <meta name="darkreader-lock">  <!-- keep the chart colours in dark-mode extensions -->
+        <meta name="darkreader-lock">
         <style>
-          /* Plain look: white bar, square cards, the theme's ink, ink_soft, focus and context colours */
+          /* Plain look in the theme's colours: white bar, square cards, no shadows */
           .navbar { background-color: #FFFFFF !important; border-bottom: 1px solid #E3E7EA; }
           .navbar .navbar-title, .navbar .nav-link { color: #1F2A33 !important; }
-          .navbar .nav-link.active { font-weight: 700; background: none !important;
-            border-bottom: 2px solid #1660A8; }
+          .navbar .nav-link.active { font-weight: 700; background: none !important; border-bottom: 2px solid #1660A8; }
           .card { border-radius: 0; box-shadow: none; border-color: #E3E7EA; }
           .card-header { background: #FFFFFF; font-weight: 700; color: #1F2A33; }
+          .lead-text { font-size: 1.02rem; line-height: 1.5; max-width: 980px; }
+          .lead-text p { margin-bottom: 0.6rem; }
           .note { color: #4F5B66; font-size: 0.82rem; line-height: 1.4; margin: 2px 0 6px; }
           .legend { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 0.78rem; margin: 6px 0 0; }
           .swatch { display: inline-block; width: 16px; height: 11px; margin-right: 5px; }
           .swatch.eu { border: 1.5px solid #1660A8; }
-          .controls { display: flex !important; flex-direction: row !important; align-items: center;
-            gap: 8px; margin: 0 0 6px; }
-          .controls, .note, .legend, #numbers, .html-widget { flex: 0 0 auto !important; }
+          .controls { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; margin: 0 0 6px; }
           .controls select, .controls button { font-size: 0.85rem; color: #1F2A33; background: white;
             border: 1px solid #87929C; border-radius: 3px; padding: 4px 8px; }
           .controls select { flex: 1 1 auto !important; min-width: 0; }
           .controls button { flex: 0 0 auto !important; }
+          .controls, .note, .legend, #numbers, .explorer .html-widget { flex: 0 0 auto !important; }
+          .explorer { overflow-y: auto; }
+          .girafe.html-widget { width: 100% !important; }
+          .girafe_container_std { width: 100%; height: 100%; }
+          .collapse-toggle { display: none !important; }
+          .nav-tabs .nav-link { color: #4F5B66; }
+          .nav-tabs .nav-link.active { color: #1F2A33; font-weight: 700; }
+          .sidebar { font-size: 0.95rem; line-height: 1.5; background: #FFFFFF !important; border-right: 1px solid #E3E7EA; }
+          code { color: #1F2A33; background: #F2F4F5; }
           #numbers { font-size: 0.9rem; margin: 6px 0 0; }
+          svg text { font-family: "Helvetica Neue", Arial, "Liberation Sans", sans-serif !important; }
         </style>
 execute:
   echo: false
@@ -44,7 +53,7 @@ execute:
 #| include: false
 
 packages <- c("tidyverse", "sf", "rnaturalearth", "rnaturalearthdata", "plotly", "crosstalk",
-              "htmltools", "jsonlite")
+              "htmltools", "jsonlite", "ggiraph", "geofacet", "ragg", "systemfonts")
 install.packages(setdiff(packages, rownames(installed.packages())),
                  repos = "https://cloud.r-project.org")
 library(tidyverse)
@@ -53,160 +62,98 @@ library(rnaturalearth)
 library(plotly)
 library(crosstalk)
 library(htmltools)
-source("theme_project.R")  # version 2: increase purple, no data gray
-sf_use_s2(FALSE)  # crop in flat coordinates, not on the sphere
+source("R/theme_project.R")
+source("R/02_figures.R")  # the six ggplot figures and the processed tables
+sf_use_s2(FALSE)
+
+# ggiraph: hover highlights the row or country, tooltips in the theme's colours
+interactive <- function(plot, width, height) {
+  girafe(ggobj = plot, width_svg = width, height_svg = height,
+         options = list(opts_hover(css = "stroke:#1F2A33;stroke-width:1.6px;"),
+                        opts_hover_inv(css = "opacity:0.35;"),
+                        opts_tooltip(css = paste("background:#FFFFFF;color:#1F2A33;border:1px solid #87929C;",
+                                                 "padding:6px 8px;font-size:12px;line-height:1.35;max-width:360px;",
+                                                 "font-family:Helvetica Neue,Arial,sans-serif;")),
+                        opts_selection(type = "none"), opts_toolbar(saveaspng = FALSE),
+                        opts_sizing(rescale = TRUE)))
+}
+
+# Numbers quoted in the text
+change_of <- function(code, column = "change") {
+  country_change %>% filter(iso2 == code) %>% pull(all_of(column)) %>% abs() %>% sprintf("%.1f", .)
+}
+eu_changes <- country_change %>% filter(group == "EU member state") %>% pull(change)
+n_like_eu <- country_change %>% filter(group == "Rest of Europe", change < max(eu_changes)) %>% nrow()
+n_rest <- country_change %>% filter(group == "Rest of Europe") %>% nrow()
+law_index <- function(place_name) {
+  index_scores %>% filter(layer == "de_jure", level == "jurisdiction", place == place_name) %>% pull(index) %>% two()
+}
+n_proposal <- legal_scores %>% filter(place == "Australia", !is.na(pipeline)) %>% nrow()
+cases_for <- function(id) proceedings %>% filter(mechanism_id == id) %>% nrow()
+ireland <- country_month %>%
+  filter(iso2 == "IE", month %in% c("2024-02", "2024-07", "2025-10")) %>%
+  pull(ratio) %>%
+  sprintf("%.1f", .)
 ```
 
 ```{r}
-#| label: data
+#| label: explorer-parts
 #| include: false
 
-eu27 <- c("AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR",
-          "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK",
-          "SI", "ES", "SE")
+# The linked map, bars and lines from Exercise 4. All three key their data by country name in
+# one crosstalk group, "Country", so a click in one selects the country in all of them.
+eu27 <- country_change %>% filter(group == "EU member state") %>% pull(iso2)
 outside_europe <- c("AU", "US", "JP", "KR", "CA")
+font_px <- list(family = "Helvetica Neue, Arial, Liberation Sans, sans-serif",
+                color = col[["ink"]], size = project_type$axis_text * 4 / 3)
+hover_style <- list(bgcolor = col[["paper"]], bordercolor = col[["context"]], font = font_px)
 
-# Statcounter: one csv per country, country code at the end of the file name
-safari <- list.files("data/raw/statcounter", "mobile_browser", full.names = TRUE) %>%
-  map_dfr(~ read_csv(.x, show_col_types = FALSE) %>%
-            transmute(iso2 = str_sub(basename(.x), -6, -5), month = Date, safari = Safari))
-ios <- list.files("data/raw/statcounter", "mobile_os", full.names = TRUE) %>%
-  map_dfr(~ read_csv(.x, show_col_types = FALSE) %>%
-            transmute(iso2 = str_sub(basename(.x), -6, -5), month = Date, ios = iOS))
-
-# Kosovo is all zeros until Statcounter starts covering it in June 2022
-monthly <- inner_join(safari, ios, by = c("iso2", "month")) %>%
-  filter(ios > 0) %>%
-  mutate(date = ym(month))
-
-# EU-27 average weighted by population x internet use. No 2026 weights yet, so 2026 uses 2025.
-population <- read_csv("data/raw/eurostat/demo_pjan.csv", show_col_types = FALSE) %>%
-  transmute(iso2 = if_else(geo == "EL", "GR", geo), year = TIME_PERIOD, population = OBS_VALUE)
-internet <- read_csv("data/raw/eurostat/isoc_ci_ifp_iu.csv", show_col_types = FALSE) %>%
-  transmute(iso2 = if_else(geo == "EL", "GR", geo), year = TIME_PERIOD, internet = OBS_VALUE)
-
-eu <- monthly %>%
-  filter(iso2 %in% eu27) %>%
-  mutate(year = pmin(year(date), 2025)) %>%
-  left_join(population, by = c("iso2", "year")) %>%
-  left_join(internet, by = c("iso2", "year")) %>%
-  group_by(date) %>%
-  summarise(safari = weighted.mean(safari, population * internet),
-            ios = weighted.mean(ios, population * internet)) %>%
-  mutate(iso2 = "EU27")
-
-# Country names for the tooltips and the list
-country_names <- ne_countries(scale = 50, returnclass = "sf") %>%
-  st_drop_geometry() %>%
-  slice_max(pop_est, n = 1, by = iso_a2_eh) %>%  # Australia, not its island territories
-  transmute(iso2 = iso_a2_eh,
-            name = recode(admin, "Republic of Serbia" = "Serbia", "Aland" = "Åland",
-                          "United States of America" = "United States",
-                          "Vatican" = "Vatican City")) %>%
-  add_row(iso2 = "EU27", name = "EU-27")
-
-# Ratio = 100 x Safari share / iOS share, every month (the line chart)
-ratios <- bind_rows(monthly, eu) %>%
-  mutate(ratio = 100 * safari / ios) %>%
-  left_join(country_names, by = "iso2")
-
-# Average it before and after the choice screen, leaving out March 2024 (the dotted lines),
-# and take the difference (the map and the bars)
-averages <- ratios %>%
-  mutate(period = case_when(date < ym("2024-03") ~ "before",
-                            date > ym("2024-03") ~ "after")) %>%
-  filter(!is.na(period)) %>%
-  group_by(iso2, name, period) %>%
-  summarise(average = mean(ratio), start = min(date), end = max(date), .groups = "drop")
-
-change <- averages %>%
-  select(iso2, name, period, average) %>%
-  pivot_wider(names_from = period, values_from = average) %>%
-  mutate(change = after - before,
-         class = case_when(change > 0 ~ "Increased",
-                           change > -4 ~ "Fell by less than 4",
-                           change > -8 ~ "Fell by 4 to 8",
-                           change > -12 ~ "Fell by 8 to 12",
-                           TRUE ~ "Fell by 12 or more"),
-         tooltip = sprintf("<b>%s</b><br>Average before: %.1f<br>Average after: %.1f<br>Change: %.1f points",
-                           name, before, after, change))
-
-# Orange steps for falls; an increase is purple and no data gray, so blue marks only the EU
+change <- country_change %>%
+  mutate(tooltip = sprintf("<b>%s</b><br>Average before: %.1f<br>Average after: %.1f<br>Change: %.1f points",
+                           name, ratio_before, ratio_after, change))
 pal <- project_palettes$difference
 oranges <- colorRampPalette(c(pal[["none"]], pal[["decrease"]]), space = "Lab")(5)
 class_colours <- c("Fell by 12 or more" = oranges[5], "Fell by 8 to 12" = oranges[4],
                    "Fell by 4 to 8" = oranges[3], "Fell by less than 4" = oranges[2],
-                   "Increased" = pal[["increase"]], "No data" = project_colors[["missing"]])
+                   "Increased" = pal[["increase"]], "No data" = col[["missing"]])
 
-# Countries in the EU's equal-area projection (EPSG:3035), cut to Europe and simplified
-# to 2 km to keep the page small. iso_a2_eh because iso_a2 is -99 for France.
+# Countries in the EU's equal-area projection (EPSG:3035), cut to Europe, simplified to 2 km
 world <- ne_countries(scale = 50, returnclass = "sf") %>%
   select(iso2 = iso_a2_eh, admin) %>%
   st_crop(c(xmin = -45, xmax = 75, ymin = 20, ymax = 80)) %>%
   st_transform(3035) %>%
   st_crop(c(xmin = 1.75e6, xmax = 7.35e6, ymin = 1.35e6, ymax = 5.45e6)) %>%
   st_simplify(dTolerance = 2000, preserveTopology = TRUE) %>%
-  st_cast("MULTIPOLYGON") %>%  # plotly needs one geometry type
-  left_join(select(change, -name), by = "iso2") %>%
-  left_join(country_names, by = "iso2")
-europe <- filter(world, !is.na(change))
+  st_cast("MULTIPOLYGON") %>%
+  left_join(select(change, iso2, name, change, class, tooltip), by = "iso2")
+europe_map <- filter(world, !is.na(change))
 no_data <- filter(world, admin == "Northern Cyprus")  # not in Statcounter
 other_land <- filter(world, is.na(change), admin != "Northern Cyprus")
 eu_border <- world %>% filter(iso2 %in% eu27) %>% summarise() %>% st_boundary()
 
-# The sentence under the line chart, for the EU-27 and for each country when it is selected
-eu_numbers <- change %>% filter(iso2 == "EU27")
-eu_sentence <- sprintf("<b>EU-27</b>: %.1f before, %.1f after, a change of %.1f points.",
-                       eu_numbers$before, eu_numbers$after, eu_numbers$change)
-sentences <- change %>%
-  filter(iso2 != "EU27") %>%
-  mutate(text = sprintf("<b>%s</b>: %.1f before, %.1f after, a change of %.1f points. %s",
-                        name, before, after, change, eu_sentence))
-```
-
-```{r}
-#| label: figure-parts
-#| include: false
-
-# Theme colours and font. Theme sizes are in points; plotly uses pixels (x 4/3).
-col <- project_colors
-font <- list(family = "Helvetica Neue, Arial, Liberation Sans, sans-serif",
-             color = col[["ink"]], size = project_type$axis_text * 4 / 3)
-hover_style <- list(bgcolor = col[["paper"]], bordercolor = col[["context"]], font = font)
-
-# All three charts key their data by country name in one crosstalk group, "Country",
-# so a click on a country in any chart selects it in all of them.
-
-# Map: one trace per country (split), so a click anywhere inside a country selects it
 map <- plot_ly(height = 380, colors = class_colours) %>%
-  add_sf(data = other_land, color = I(col[["grid"]]), stroke = I(col[["paper"]]),
-         span = I(0.5), alpha = 1) %>%
-  add_sf(data = no_data, color = I(class_colours[["No data"]]), stroke = I(col[["paper"]]),
-         span = I(0.5), alpha = 1, text = "<b>Northern Cyprus</b><br>No data",
-         hoverinfo = "text", hoveron = "fills") %>%
-  add_sf(data = highlight_key(europe, ~name, group = "Country"), split = ~name,
-         color = ~class, stroke = I(col[["paper"]]), span = I(0.5), alpha = 1,
-         text = ~tooltip, hoverinfo = "text", hoveron = "fills") %>%
+  add_sf(data = other_land, color = I(col[["grid"]]), stroke = I(col[["paper"]]), span = I(0.5), alpha = 1) %>%
+  add_sf(data = no_data, color = I(class_colours[["No data"]]), stroke = I(col[["paper"]]), span = I(0.5),
+         alpha = 1, text = "<b>Northern Cyprus</b><br>No data", hoverinfo = "text", hoveron = "fills") %>%
+  add_sf(data = highlight_key(europe_map, ~name, group = "Country"), split = ~name, color = ~class,
+         stroke = I(col[["paper"]]), span = I(0.5), alpha = 1, text = ~tooltip, hoverinfo = "text",
+         hoveron = "fills") %>%
   add_sf(data = eu_border, color = I(col[["focus"]]), span = I(1.1)) %>%
-  layout(font = font, hoverlabel = hover_style, showlegend = FALSE, dragmode = FALSE,
+  layout(font = font_px, hoverlabel = hover_style, showlegend = FALSE, dragmode = FALSE,
          xaxis = list(visible = FALSE, fixedrange = TRUE),
          yaxis = list(visible = FALSE, fixedrange = TRUE, scaleanchor = "x"),
          margin = list(l = 0, r = 0, t = 0, b = 0)) %>%
   config(displayModeBar = FALSE) %>%
-  # selected country: dark outline, nothing else fades
   highlight(on = "plotly_click", opacityDim = 1,
             selected = attrs_selected(line = list(color = col[["ink"]], width = 2.5))) %>%
-  # the gray land and the EU outline must not take the hover from the countries
-  style(hoverinfo = "skip", traces = c(1, nrow(europe) + 3))
+  style(hoverinfo = "skip", traces = c(1, nrow(europe_map) + 3))  # gray land and EU outline take no hover
 
 # Outside Europe: the EU-27 first, then the other five by size of fall
 outside <- change %>%
   filter(iso2 %in% c("EU27", outside_europe)) %>%
   arrange(iso2 != "EU27", change) %>%
-  mutate(label = if_else(iso2 == "JP", "Japan*", name),
-         label = factor(label, levels = rev(label)))
+  mutate(label = if_else(iso2 == "JP", "Japan*", name), label = factor(label, levels = rev(label)))
 eu_bar <- filter(outside, iso2 == "EU27")
-
 bars <- plot_ly(height = 210, colors = class_colours) %>%
   add_bars(data = highlight_key(filter(outside, iso2 != "EU27"), ~name, group = "Country"),
            x = ~change, y = ~label, color = ~class, text = ~sprintf("%.1f", change),
@@ -214,25 +161,29 @@ bars <- plot_ly(height = 210, colors = class_colours) %>%
   add_bars(data = eu_bar, x = ~change, y = ~label, color = I(class_colours[[eu_bar$class]]),
            text = ~sprintf("%.1f", change), hovertext = ~tooltip, hoverinfo = "text",
            marker = list(line = list(color = col[["focus"]], width = 2))) %>%
-  layout(font = font, hoverlabel = hover_style, showlegend = FALSE, dragmode = FALSE,
+  layout(font = font_px, hoverlabel = hover_style, showlegend = FALSE, dragmode = FALSE,
          barmode = "overlay", bargap = 0.35,
-         xaxis = list(title = "Change in ratio points", range = c(-17.5, 0.5),
-                      fixedrange = TRUE, gridcolor = col[["grid"]], zerolinecolor = col[["context"]]),
-         yaxis = list(title = "", fixedrange = TRUE),
-         margin = list(l = 95, r = 10, t = 0, b = 40)) %>%
+         xaxis = list(title = "Change in ratio points", range = c(-17.5, 0.5), fixedrange = TRUE,
+                      gridcolor = col[["grid"]], zerolinecolor = col[["context"]]),
+         yaxis = list(title = "", fixedrange = TRUE), margin = list(l = 95, r = 10, t = 0, b = 40)) %>%
   style(textposition = "outside", textfont = list(color = col[["ink"]])) %>%
   config(displayModeBar = FALSE) %>%
   highlight(on = "plotly_click", opacityDim = 1,
             selected = attrs_selected(marker = list(line = list(color = col[["ink"]], width = 2.5))))
 
-# Monthly lines: every country light gray, the EU-27 blue. The dotted averages are
-# always on for the EU-27; each country's are invisible (opacity 0) until it is selected.
-lines <- ratios %>%
+# Monthly lines: every country light gray, the EU-27 blue. Each country's dotted averages are
+# invisible (opacity 0) until it is selected.
+averages <- country_month %>%
+  mutate(period = case_when(date < ym("2024-03") ~ "before", date > ym("2024-03") ~ "after")) %>%
+  filter(!is.na(period)) %>%
+  group_by(iso2, name, period) %>%
+  summarise(average = mean(ratio), start = min(date), end = max(date), .groups = "drop")
+lines <- country_month %>%
   filter(iso2 != "EU27") %>%
-  left_join(select(change, iso2, before, after, change), by = "iso2") %>%
+  left_join(select(change, iso2, ratio_before, ratio_after, change), by = "iso2") %>%
   mutate(tooltip = sprintf("<b>%s</b>, %s: %.1f<br>Averages: %.1f before, %.1f after (%.1f)",
-                           name, format(date, "%b %Y"), ratio, before, after, change))
-eu_line <- filter(ratios, iso2 == "EU27")
+                           name, format(date, "%b %Y"), ratio, ratio_before, ratio_after, change))
+eu_line <- filter(country_month, iso2 == "EU27")
 
 trend <- plot_ly(highlight_key(lines, ~name, group = "Country"), height = 520) %>%
   group_by(name) %>%
@@ -242,48 +193,58 @@ trend <- plot_ly(highlight_key(lines, ~name, group = "Country"), height = 520) %
   add_segments(data = highlight_key(filter(averages, iso2 != "EU27"), ~name, group = "Country"),
                x = ~start, xend = ~end, y = ~average, yend = ~average, opacity = 0,
                color = I(col[["ink"]]), line = list(width = 1.6, dash = "dot")) %>%
-  add_segments(data = filter(averages, iso2 == "EU27"),
-               x = ~start, xend = ~end, y = ~average, yend = ~average,
+  add_segments(data = filter(averages, iso2 == "EU27"), x = ~start, xend = ~end, y = ~average, yend = ~average,
                color = I(col[["focus"]]), line = list(width = 1.6, dash = "dot")) %>%
-  add_lines(data = eu_line, x = ~date, y = ~ratio, color = I(col[["focus"]]),
-            line = list(width = 2.8), hoverinfo = "text",
-            text = ~sprintf("<b>EU-27</b>, %s: %.1f", format(date, "%b %Y"), ratio)) %>%
-  layout(font = font, hoverlabel = hover_style, showlegend = FALSE, dragmode = FALSE,
-         xaxis = list(title = "", range = c("2021-12-01", "2026-11-15"), fixedrange = TRUE,
-                      showgrid = FALSE, tickvals = paste0(2022:2026, "-01-01"),
-                      ticktext = 2022:2026),
-         yaxis = list(title = "", range = c(16, 102), tickvals = seq(20, 100, 20),
-                      fixedrange = TRUE, gridcolor = col[["grid"]], zeroline = FALSE),
+  add_lines(data = eu_line, x = ~date, y = ~ratio, color = I(col[["focus"]]), line = list(width = 2.8),
+            hoverinfo = "text", text = ~sprintf("<b>EU-27</b>, %s: %.1f", format(date, "%b %Y"), ratio)) %>%
+  layout(font = font_px, hoverlabel = hover_style, showlegend = FALSE, dragmode = FALSE,
+         xaxis = list(title = "", range = c("2021-12-01", "2026-11-15"), fixedrange = TRUE, showgrid = FALSE,
+                      tickvals = paste0(2022:2026, "-01-01"), ticktext = 2022:2026),
+         yaxis = list(title = "", range = c(16, 102), tickvals = seq(20, 100, 20), fixedrange = TRUE,
+                      gridcolor = col[["grid"]], zeroline = FALSE),
          margin = list(l = 32, r = 52, t = 28, b = 30),
-         # the dashed policy-date line, labelled as in my other charts
-         shapes = list(list(type = "line", x0 = policy_date, x1 = policy_date,
-                            y0 = 0, y1 = 1, yref = "paper",
+         shapes = list(list(type = "line", x0 = policy_date, x1 = policy_date, y0 = 0, y1 = 1, yref = "paper",
                             line = list(color = col[["reference"]], width = 1, dash = "dash"))),
          annotations = list(
            list(x = policy_date, y = 1.03, yref = "paper", showarrow = FALSE,
                 text = "<i>DMA obligations apply (EU)</i>",
                 font = list(size = project_type$annotation * 4 / 3, color = col[["ink_soft"]])),
-           list(x = max(eu_line$date), y = last(eu_line$ratio), text = "<b>EU-27</b>",
-                xanchor = "left", xshift = 6, showarrow = FALSE,
-                font = list(size = project_type$label * 4 / 3, color = col[["focus"]])))) %>%
-  style(hoverinfo = "skip", traces = 2:3) %>%  # the dotted averages take no hover
+           list(x = max(eu_line$date), y = last(eu_line$ratio), text = "<b>EU-27</b>", xanchor = "left",
+                xshift = 6, showarrow = FALSE, font = list(size = project_type$label * 4 / 3, color = col[["focus"]])))) %>%
+  style(hoverinfo = "skip", traces = 2:3) %>%
   config(displayModeBar = FALSE) %>%
   highlight(on = "plotly_click", color = col[["ink"]], opacityDim = 1,
             selected = attrs_selected(line = list(width = 2.4)))
 
-# A country list (for microstates too small to click) and a Clear button.
-# Both set the same crosstalk selection as a click; null clears it.
+# A country list (for microstates too small to click) and a Clear button set the same selection.
+# Under the chart, a sentence gives the selected country's averages next to the EU-27's.
+eu_numbers <- filter(change, iso2 == "EU27")
+eu_sentence <- sprintf("<b>EU-27</b>: %.1f before, %.1f after, a change of %.1f points.",
+                       eu_numbers$ratio_before, eu_numbers$ratio_after, eu_numbers$change)
+dips <- country_month %>%
+  filter(iso2 %in% c("US", "AU")) %>%
+  group_by(iso2) %>%
+  arrange(date, .by_group = TRUE) %>%
+  mutate(next_ratio = lead(ratio)) %>%
+  slice_min(ratio, n = 1) %>%
+  transmute(iso2, dip = sprintf(" Its lowest month, %s (%.1f), was back to %.1f a month later.",
+                                format(date, "%B %Y"), ratio, next_ratio))
+sentences <- change %>%
+  filter(iso2 != "EU27") %>%
+  left_join(dips, by = "iso2") %>%
+  mutate(text = sprintf("<b>%s</b>: %.1f before, %.1f after, a change of %.1f points.%s %s",
+                        name, ratio_before, ratio_after, change, replace_na(dip, ""), eu_sentence))
 list_names <- change %>%
   filter(iso2 != "EU27") %>%
-  mutate(group = case_when(iso2 %in% eu27 ~ "EU member states",
-                           iso2 %in% outside_europe ~ "Outside Europe",
-                           TRUE ~ "Rest of Europe")) %>%
+  mutate(list_group = case_when(group == "EU member state" ~ "EU member states",
+                                group == "Outside Europe" ~ "Outside Europe",
+                                TRUE ~ "Rest of Europe")) %>%
   arrange(name, .locale = "en")
 country_list <- tags$select(
   id = "country-list", `aria-label` = "Choose a country",
   tags$option(value = "", "Choose a country…"),
   map(c("EU member states", "Rest of Europe", "Outside Europe"), function(g) {
-    tags$optgroup(label = g, map(filter(list_names, group == g)$name, ~ tags$option(.x)))
+    tags$optgroup(label = g, map(filter(list_names, list_group == g)$name, ~ tags$option(.x)))
   }))
 selection_script <- tags$script(HTML(paste0("
   var sentences = ", jsonlite::toJSON(setNames(as.list(sentences$text), sentences$name), auto_unbox = TRUE), ";
@@ -297,74 +258,233 @@ selection_script <- tags$script(HTML(paste0("
   }
   list.addEventListener('change', function () { choose(list.value ? [list.value] : null); });
   document.getElementById('clear').addEventListener('click', function () { choose(null); });
-  // a click on a chart shows the selected country in the list and its numbers under the chart
   selection.on('change', function (e) {
     list.value = e.value ? e.value[0] : '';
     numbers.innerHTML = e.value ? sentences[e.value[0]] : euSentence;
   });
 ")))
-
 map_legend <- div(
   class = "legend",
   imap(class_colours, ~ span(span(class = "swatch", style = paste0("background:", .x)), .y)),
   span(span(class = "swatch eu"), "EU member state"))
 ```
 
-# Explore
+```{r}
+#| label: animation
+#| include: false
 
-## Column {width="45%"}
+# Every country as a dot, month by month (plotly frames). ids keep each dot the same
+# country from frame to frame, so it moves instead of jumping.
+moving <- country_month %>%
+  filter(group %in% c("EU member state", "Rest of Europe", "Outside Europe")) %>%
+  mutate(role = if_else(group == "EU member state", "EU member state", "Not in the EU"),
+         tooltip = sprintf("<b>%s</b>, %s<br>iOS share: %.1f%%<br>Safari ratio: %.1f", name,
+                           format(date, "%b %Y"), ios, ratio))
+stamp <- distinct(moving, month, date) %>%
+  mutate(label = if_else(date >= ym("2024-03"), paste(format(date, "%b %Y"), "· EU choice screen in place"),
+                         format(date, "%b %Y")))
+australia <- filter(moving, iso2 == "AU")
+
+animation <- plot_ly(height = 600, colors = c("EU member state" = col[["focus"]], "Not in the EU" = col[["context"]])) %>%
+  add_markers(data = moving, x = ~ios, y = ~ratio, frame = ~month, ids = ~iso2, color = ~role,
+              marker = list(size = 10, opacity = 0.8, line = list(color = col[["paper"]], width = 0.6)),
+              text = ~tooltip, hoverinfo = "text") %>%
+  add_markers(data = australia, x = ~ios, y = ~ratio, frame = ~month, ids = ~paste0(iso2, "-ring"),
+              marker = list(size = 16, color = "rgba(0,0,0,0)", line = list(color = col[["ink"]], width = 1.6)),
+              hoverinfo = "skip", showlegend = FALSE) %>%
+  add_text(data = australia, x = ~ios, y = ~ratio, frame = ~month, ids = ~paste0(iso2, "-label"),
+           text = "Australia", textposition = "middle right", textfont = list(color = col[["ink"]], size = 13),
+           hoverinfo = "skip", showlegend = FALSE) %>%
+  add_text(data = stamp, x = 2, y = 101, frame = ~month, text = ~label, textposition = "middle right",
+           textfont = list(color = col[["ink_soft"]], size = 15), hoverinfo = "skip", showlegend = FALSE) %>%
+  layout(font = font_px, hoverlabel = hover_style, dragmode = FALSE,
+         legend = list(orientation = "h", x = 0, y = -0.18),
+         xaxis = list(title = "iOS share of mobile page views (%)", range = c(0, 90), fixedrange = TRUE,
+                      gridcolor = col[["grid"]], zeroline = FALSE),
+         yaxis = list(title = "100 × Safari's share ÷ iOS's share", range = c(38, 104), fixedrange = TRUE,
+                      gridcolor = col[["grid"]], zeroline = FALSE),
+         margin = list(l = 60, r = 20, t = 10, b = 40)) %>%
+  animation_opts(frame = 300, transition = 250, redraw = FALSE) %>%
+  animation_slider(currentvalue = list(visible = FALSE), font = list(color = col[["ink_soft"]])) %>%
+  animation_button(x = 0, xanchor = "left", y = -0.08, yanchor = "top", label = "Play") %>%
+  config(displayModeBar = FALSE)
+```
+
+# Summary {#summary}
+
+## Row
+
+::: {.card title="What the EU's Digital Markets Act changed, and what Australia can expect"}
+::: {.lead-text}
+Australia's Treasury proposed a Digital Competition Regime in December 2024, to be run by the Australian Competition and Consumer Commission (ACCC). It is not yet law. Treasury has to decide which obligations to legislate first and what results it can promise ministers. The EU's Digital Markets Act (DMA) has imposed similar obligations on seven large platforms since 7 March 2024, so its first two and a half years are the best evidence available.
+
+**The answer:** the DMA changed EU law at once and market conditions about halfway, but people's choice of browser and search engine moved no more inside the EU than outside it, and formal enforcement took more than a year. Australia should legislate, but promise process, not market shares.
+
+1. [**The law changed at once.**](#law) All 16 protections the Contestability Index measures are now full in EU law. Australia has partial cover for 2 (legal index `{r} law_index("Australia")`), and its proposals would cover `{r} n_proposal`.
+2. [**The market moved about halfway.**](#market) In three EU markets the market index rose from between 0.11 and 0.28 to about 0.5.
+3. [**Users did not move more in the EU.**](#users) Safari's share of iPhone browsing fell `{r} change_of("EU27")` points in the EU and `{r} change_of("AU")` in Australia, which has no choice screen; `{r} n_like_eu` of the `{r} n_rest` other European countries fell more than the smallest EU fall. Google's share of search fell `{r} change_of("EU27", "google_change")` points in the EU and `{r} change_of("AU", "google_change")` in Australia.
+4. [**Enforcement took more than a year.**](#enforcement) The first final decisions, for Apple and Meta, came 12 to 13 months after the obligations applied; four gatekeepers have faced no formal proceedings.
+5. [**For Australia.**](#australia) Legislate, but promise visible steps such as choice screens and new terms rather than shifts in market share; plan the ACCC's work around interoperability and anti-steering; and start measuring now.
+
+[Pages follow the story from left to right. Hover over any chart for details; on the users page, click a country to follow it. Sources and methods are on the last page.]{.note}
+:::
+:::
+
+# 1 · Law {#law}
+
+## {.sidebar width="330px"}
+
+**The DMA put every protection into EU law at once.**
+
+Before its obligations applied, EU law fully covered only 1 of the 16 protections in search and 2 in app stores. By mid-2026 the EU and Germany cover all of them. Japan, whose smartphone act took full effect in December 2025, covers most (`{r} law_index("Japan")`). The United Kingdom (`{r} law_index("United Kingdom")`) and Australia (`{r} law_index("Australia")`) cover few.
+
+Australia's proposed regime and a bill would cover `{r} n_proposal` of the 16, so on paper the gap can close quickly.
+
+[Hover over a cell for its legal basis and the reason for its score.]{.note}
+
+## Row
 
 ```{r}
-#| title: "How much did Safari's ratio change?"
-#| padding: 8px
+interactive(fig_law, 10, 6.4)
+```
 
-tagList(
-  p(class = "note", "Ratio points: average of Apr 2024 to Aug 2026 minus average of Jan 2022 to Feb 2024.",
-    "Hover for numbers; click a country to see its line."),
-  map,
-  map_legend)
+# 2 · Market {#market}
+
+## {.sidebar width="330px"}
+
+**The market moved about halfway.**
+
+The index's market layer scores what can be observed: whether a choice screen is shown, whether rival app stores operate, whether a default can be changed.
+
+In all three EU markets it rose to about half of what the law requires. Most indicators moved from none to partial; only service removal on the App Store reached full.
+
+[Hover over a dot for the evidence behind it.]{.note}
+
+## Row
+
+```{r}
+interactive(fig_market, 10, 7)
+```
+
+# 3 · Users {#users}
+
+## {.sidebar width="330px"}
+
+**People's choices moved no more inside the EU than outside it.**
+
+From March 2024 Apple had to show iPhone users in the EU a browser choice screen, and Google a search-engine choice screen on Android and in Chrome. If the screens moved people, Safari and Google should have fallen more inside the EU.
+
+Safari fell `{r} change_of("EU27")` ratio points in the EU and `{r} change_of("AU")` in Australia, which has no screen. `{r} n_like_eu` of the `{r} n_rest` other European countries fell more than the smallest EU fall. Google's share of search fell `{r} change_of("EU27", "google_change")` points in the EU and `{r} change_of("AU", "google_change")` in Australia.
+
+Averages can mislead: Ireland, the EU's largest fall (`{r} change_of("IE")`), dropped from `{r} ireland[1]` in February 2024 to `{r} ireland[2]` in July 2024 and was back to `{r} ireland[3]` by October 2025.
+
+[Four views: every country's line, a country explorer, an animation and the search engines.]{.note}
+
+## Row {.tabset}
+
+```{r}
+#| title: "Across Europe"
+interactive(fig_europe, 10, 7.6)
 ```
 
 ```{r}
-#| title: "Outside Europe, for comparison"
-#| padding: 8px
-
-tagList(
-  bars,
-  p(class = "note", "*Japan has had its own choice screen since December 2025."))
-```
-
-## Column {width="55%"}
-
-```{r}
-#| title: "Did the fall last?"
-#| padding: 8px
-
-tagList(
-  p(class = "note", "100 × Safari's share ÷ iOS's share of mobile page views, monthly.",
-    "Blue: EU-27. Gray: every other country. Dotted: averages before and after."),
-  div(class = "controls", country_list, tags$button("Clear ✕", type = "button", id = "clear")),
-  trend,
-  p(id = "numbers", HTML(paste(eu_sentence, "Pick a country to compare."))),
+#| title: "Explore a country"
+div(class = "explorer",
+  p(class = "note", "Hover for numbers. Click a country, or pick one from the list, to see its monthly line",
+    "and its averages next to the EU-27's. Clear resets."),
+  div(style = "display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px;",
+      div(h6("How much did the ratio change?"),
+          p(class = "note", "Average of Apr 2024 to Aug 2026 minus Jan 2022 to Feb 2024, in ratio points."),
+          map, map_legend,
+          h6(style = "margin-top: 16px;", "Outside Europe, for comparison"),
+          bars,
+          p(class = "note", "*Japan has had its own choice screen since December 2025.")),
+      div(h6("Did the fall last?"),
+          p(class = "note", "100 × Safari's share ÷ iOS's share of mobile page views. Blue: EU-27.",
+            "Gray: every other country. Dotted: averages before and after."),
+          div(class = "controls", country_list, tags$button("Clear ✕", type = "button", id = "clear")),
+          trend,
+          p(id = "numbers", HTML(paste(eu_sentence, "Pick a country to compare."))))),
   selection_script)
 ```
 
-# About
+```{r}
+#| title: "Watch it move"
+div(class = "explorer",
+  p(class = "note", "Each dot is a country, month by month from January 2022 to August 2026. Press Play, or drag",
+    "the slider. Higher means more of iPhone browsing stays in Safari. Blue: EU member states. Ring: Australia."),
+  animation)
+```
 
-## Column
+```{r}
+#| title: "Search engines"
+interactive(fig_search, 10, 5.6)
+```
 
-::: {.card title="What this shows"}
-In March 2024 Apple began showing a browser choice screen to iPhone users in the 27 countries of the European Union (EU), as the EU's Digital Markets Act (DMA) requires. If the screen moved people away from Safari, Safari should have fallen more inside the EU than outside it. This dashboard lets you check that country by country. It was made for a course project (PPOL 5202, Fall 2026) that advises a hypothetical client, the Australian Treasury, on its own Digital Competition Regime.
+# 4 · Enforcement {#enforcement}
 
-**Measure.** 100 × Safari's share ÷ iOS's share of mobile page views. iOS is the iPhone's operating system and Safari runs only on Apple devices, so the ratio is roughly Safari's share of iPhone browsing. Statcounter counts page views on websites that use its tracker, not people.
+## {.sidebar width="330px"}
 
-**Periods.** The map and the bars compare the average for January 2022 to February 2024 with April 2024 to August 2026. March 2024, the rollout month, is left out. A change of −10 means the ratio fell 10 points, not 10%.
+**Enforcement took more than a year and reached three of seven gatekeepers.**
 
-**EU-27.** Member states are weighted by population × the share of people aged 16–74 who use the internet (Eurostat). There are no 2026 weights yet, so 2026 uses 2025.
+The Commission opened proceedings against Alphabet, Apple and Meta on 25 March 2024. Apple's first final decisions came on 19 March 2025 and Meta's non-compliance decision on 23 April 2025. Alphabet reached preliminary findings in April 2026.
 
-**Limits.** These are descriptive comparisons. They cannot isolate the effect of the choice screen, and a fall in Safari's share of page views is not the same as people switching browsers.
-:::
+Amazon, Booking, ByteDance and Microsoft have faced no formal proceedings.
+
+[Hover over a dot for the decisions behind it.]{.note}
+
+## Row
+
+```{r}
+interactive(fig_stages, 10, 5)
+```
+
+# 5 · Australia {#australia}
+
+## {.sidebar width="330px"}
+
+**What Treasury can promise.**
+
+1. **Legislate, but promise process, not market shares.** Choice screens and new terms can be required at once, but in the EU they moved markets only partly and users no more than elsewhere.
+2. **Plan the ACCC's work around the obligations that met resistance.** Interoperability (`{r} cases_for(13)` cases) and anti-steering (`{r} cases_for(7)`) needed the most formal proceedings, and both are in Australia's proposal. Expect a year or more before final decisions.
+3. **Measure from the start.** Record Australian browser and search shares and market conditions before the regime begins, with comparison countries chosen in advance.
+
+[Read across a row to see what a protection did in the EU next to where Australia stands.]{.note}
+
+## Row
+
+```{r}
+interactive(fig_scorecard, 10, 7)
+```
+
+# Data and methods {#data}
+
+## Row
 
 ::: {.card title="Sources"}
-[Statcounter Global Stats](https://gs.statcounter.com/), monthly mobile browser and mobile operating system shares, January 2022 to August 2026, for 60 countries and territories (CC BY-SA 3.0). Eurostat [population](https://ec.europa.eu/eurostat/databrowser/view/demo_pjan/default/table) and [internet use](https://ec.europa.eu/eurostat/databrowser/view/isoc_ci_ifp_iu/default/table). Natural Earth 1:50m boundaries, equal-area projection for Europe (EPSG:3035). Kosovo's data start in June 2022; Northern Cyprus has none. Choice screen dates: Apple's announcements for the [EU](https://www.apple.com/newsroom/2024/01/apple-announces-changes-to-ios-safari-and-the-app-store-in-the-european-union/) and [Japan](https://www.apple.com/newsroom/2025/12/apple-announces-changes-to-ios-in-japan/). Download links, dates and checksums are in `data/raw/MANIFEST.csv`.
+- **Contestability Index**, legal (de jure) and market (de facto) layers, by Cheng, Xu and Yakout; database of 24 September 2026, [published](https://zycheng114514.github.io/contestability-index/) under CC BY 4.0. Legal scores: 16 mechanisms in 9 jurisdictions (mid-2026) and two EU markets (December 2023, with the DMA's obligations left out). Market scores: three EU gatekeeper markets, December 2023 and July 2026.
+- **[Statcounter Global Stats](https://gs.statcounter.com/)**, monthly mobile browser, mobile operating system and search engine shares of page views, January 2022 to August 2026, for 60 countries and territories (CC BY-SA 3.0).
+- **Eurostat** [population](https://ec.europa.eu/eurostat/databrowser/view/demo_pjan/default/table) and [internet use](https://ec.europa.eu/eurostat/databrowser/view/isoc_ci_ifp_iu/default/table), to weight the EU-27 average.
+- **European Commission**, [DMA case register](https://digital-markets-act-cases.ec.europa.eu/search), all cases, exported 29 May 2026: 55 cases and 65 dated decisions.
+- **Natural Earth** 1:50m boundaries. Choice screen dates: Apple's announcements for the [EU](https://www.apple.com/newsroom/2024/01/apple-announces-changes-to-ios-safari-and-the-app-store-in-the-european-union/) and [Japan](https://www.apple.com/newsroom/2025/12/apple-announces-changes-to-ios-in-japan/).
+:::
+
+::: {.card title="Methods and limits"}
+- **Safari ratio:** 100 × Safari's share ÷ iOS's share of mobile page views. Safari runs only on Apple devices, so this is roughly Safari's share of iPhone browsing. Before = January 2022 to February 2024, after = April 2024 to August 2026; March 2024 is left out.
+- **EU-27:** member states weighted by population × the share of people aged 16–74 who use the internet. 2026 uses the 2025 weights.
+- **Index:** each score is 0, 0.5 or 1; a legal score is the lowest of existence, scope and enforceability. The index is the mean of four dimensions, each the mean of its scored items.
+- **Limits:** Statcounter counts page views on sites that use its tracker, not people. The comparisons are descriptive and cannot isolate the choice screens' effect. The register lists only formal decisions, not negotiations.
+:::
+
+## Row
+
+::: {.card title="Next steps"}
+1. Add the months after August 2026 and a new export of the case register. Japan, which got its own choice screen in December 2025, then becomes a second test.
+2. Replace the before-and-after averages with a design that accounts for earlier trends, such as difference-in-differences or a synthetic control built from the non-EU countries.
+3. Collect evidence on people rather than page views: choice-screen statistics from Apple and Google, browser downloads, or a panel survey of users.
+4. Extend the index's market layer beyond three EU markets, and score Australia's markets now as a baseline for the regime.
+:::
+
+::: {.card title="Reproduce"}
+All data, code and this page are in the [GitHub repository](https://github.com/Zycheng114514/dma-lessons-for-australia). `Rscript R/01_prepare_data.R` builds the tables in `data/processed` from the raw files, and `quarto render` builds this dashboard and the slides. Made for PPOL 5202 Data Visualization for Data Science, Georgetown University, Fall 2026.
 :::

@@ -1,0 +1,21 @@
+layer,level,place,period,observed,index
+de_facto,market,Apple App Store,baseline,2023-12,0.10833333333333334
+de_facto,market,Apple App Store,current,2026-07,0.525
+de_facto,market,Google Play,baseline,2023-12,0.1375
+de_facto,market,Google Play,current,2026-07,0.475
+de_facto,market,Google Search,baseline,2023-12,0.2791666666666667
+de_facto,market,Google Search,current,2026-07,0.5166666666666666
+de_jure,jurisdiction,Australia,current,2026-06,0.05625
+de_jure,jurisdiction,China,current,2026-06,0.35
+de_jure,jurisdiction,EU,current,2026-06,1
+de_jure,jurisdiction,Germany,current,2026-06,1
+de_jure,jurisdiction,Japan,current,2026-06,0.7125
+de_jure,jurisdiction,South Korea,current,2026-06,0.325
+de_jure,jurisdiction,Turkey,current,2026-06,0.4458333333333333
+de_jure,jurisdiction,United Kingdom,current,2026-06,0.19583333333333333
+de_jure,jurisdiction,United States,current,2026-06,0.2
+de_jure,market,Apple App Store,baseline,2023-12,0.35
+de_jure,market,Apple App Store,current,2026-06,1
+de_jure,market,Google Play,current,2026-06,1
+de_jure,market,Google Search,baseline,2023-12,0.375
+de_jure,market,Google Search,current,2026-06,1

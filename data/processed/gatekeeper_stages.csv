@@ -1,0 +1,29 @@
+company,stage,first_date,decisions,detail
+Alphabet,Designated,2023-09-05,7,05 Sep 2023: Designation decision<br>05 Sep 2023: Designation decision<br>05 Sep 2023: Designation decision<br>05 Sep 2023: Designation decision<br>05 Sep 2023: Designation decision<br>05 Sep 2023: Designation decision<br>05 Sep 2023: Designation decision
+Alphabet,Proceedings opened,2024-03-25,5,25 Mar 2024: Decision to open proceedings based on Art.20 and Art.29<br>25 Mar 2024: Decision to open proceedings based on Art.20 and Art.29<br>12 Nov 2025: Decision to open proceedings based on Art.20 and Art.29<br>27 Jan 2026: Decision to open proceedings based on Art.8(2)<br>27 Jan 2026: Decision to open proceedings based on Art.8(2)
+Alphabet,Preliminary findings,2026-04-16,2,16 Apr 2026: Preliminary findings based on Art.8(5)<br>27 Apr 2026: Preliminary findings based on Art.8(5)
+Alphabet,Final decision,NA,0,NA
+Amazon,Designated,2023-09-05,2,05 Sep 2023: Designation decision<br>05 Sep 2023: Designation decision
+Amazon,Proceedings opened,NA,0,NA
+Amazon,Preliminary findings,NA,0,NA
+Amazon,Final decision,NA,0,NA
+Apple,Designated,2023-09-05,4,05 Sep 2023: Designation decision<br>05 Sep 2023: Designation decision<br>05 Sep 2023: Designation decision<br>29 Apr 2024: Designation decision
+Apple,Proceedings opened,2024-03-25,5,25 Mar 2024: Decision to open proceedings based on Art.20 and Art.29<br>25 Mar 2024: Decision to open proceedings based on Art.20 and Art.29<br>24 Jun 2024: Decision to open proceedings based on Art.20 and Art.29<br>19 Sep 2024: Decision to open proceedings based on Art.8(2)<br>19 Sep 2024: Decision to open proceedings based on Art.8(2)
+Apple,Preliminary findings,2024-12-18,2,18 Dec 2024: Preliminary findings based on Art.8(5)<br>18 Dec 2024: Preliminary findings based on Art.8(5)
+Apple,Final decision,2025-03-19,4,19 Mar 2025: Decision based on Art.8<br>19 Mar 2025: Decision based on Art.8<br>23 Apr 2025: Closure decision<br>23 Apr 2025: Non-compliance decision based on Art.29
+Booking,Designated,2024-05-13,1,13 May 2024: Designation decision
+Booking,Proceedings opened,NA,0,NA
+Booking,Preliminary findings,NA,0,NA
+Booking,Final decision,NA,0,NA
+ByteDance,Designated,2023-09-05,1,05 Sep 2023: Designation decision
+ByteDance,Proceedings opened,NA,0,NA
+ByteDance,Preliminary findings,NA,0,NA
+ByteDance,Final decision,NA,0,NA
+Meta,Designated,2023-09-05,5,05 Sep 2023: Designation decision<br>05 Sep 2023: Designation decision<br>05 Sep 2023: Designation decision<br>05 Sep 2023: Designation decision<br>23 Apr 2025: Review of designation decision based on Art.4
+Meta,Proceedings opened,2024-03-25,1,25 Mar 2024: Decision to open proceedings based on Art.20 and Art.29
+Meta,Preliminary findings,NA,0,NA
+Meta,Final decision,2025-04-23,1,23 Apr 2025: Non-compliance decision based on Art.29
+Microsoft,Designated,2023-09-05,2,05 Sep 2023: Designation decision<br>05 Sep 2023: Designation decision
+Microsoft,Proceedings opened,NA,0,NA
+Microsoft,Preliminary findings,NA,0,NA
+Microsoft,Final decision,NA,0,NA

@@ -1,0 +1,66 @@
+case,title,company,date,type,stage
+DMA.100006,Alphabet - number-independent interpersonal communications services,Alphabet,2023-09-05,Decision accepting rebuttal,Rebuttal accepted
+DMA.100008,Alphabet - web browsers,Alphabet,2023-09-05,Designation decision,Designated
+DMA.100011,Alphabet - online intermediation services - verticals,Alphabet,2023-09-05,Designation decision,Designated
+DMA.100010,Alphabet - online advertising services,Alphabet,2023-09-05,Designation decision,Designated
+DMA.100002,Alphabet - online intermediation services - app stores,Alphabet,2023-09-05,Designation decision,Designated
+DMA.100009,Alphabet - operating systems,Alphabet,2023-09-05,Designation decision,Designated
+DMA.100005,Alphabet - video-sharing platform services,Alphabet,2023-09-05,Designation decision,Designated
+DMA.100004,Alphabet - online search engines,Alphabet,2023-09-05,Designation decision,Designated
+DMA.100018,Amazon - online intermediation services - marketplaces,Amazon,2023-09-05,Designation decision,Designated
+DMA.100016,Amazon - online advertising services,Amazon,2023-09-05,Designation decision,Designated
+DMA.100025,Apple - operating systems,Apple,2023-09-05,Designation decision,Designated
+DMA.100027,Apple - web browsers,Apple,2023-09-05,Designation decision,Designated
+DMA.100013,Apple - online intermediation services - app stores,Apple,2023-09-05,Designation decision,Designated
+DMA.100022,Apple - number-independent interpersonal communications services,Apple,2023-09-05,Decision to open a market investigation based on Art.3(5) and Art.17(3),Market investigation
+DMA.100047,Apple - iPadOS,Apple,2023-09-05,Decision to open a market investigation based on Art.3(8) and Art.17(1),Market investigation
+DMA.100040,ByteDance - Online social networking services,ByteDance,2023-09-05,Designation decision,Designated
+DMA.100044,Meta - online intermediation services - marketplace,Meta,2023-09-05,Designation decision,Designated
+DMA.100035,Meta - online advertising services,Meta,2023-09-05,Designation decision,Designated
+DMA.100024,Meta - number-independent interpersonal communications services,Meta,2023-09-05,Designation decision,Designated
+DMA.100020,Meta - online social networking services,Meta,2023-09-05,Designation decision,Designated
+DMA.100023,Microsoft - number-independent interpersonal communications services,Microsoft,2023-09-05,Decision accepting rebuttal,Rebuttal accepted
+DMA.100026,Microsoft - operating systems,Microsoft,2023-09-05,Designation decision,Designated
+DMA.100017,Microsoft - online social networking services,Microsoft,2023-09-05,Designation decision,Designated
+DMA.100028,Microsoft - web browsers,Microsoft,2023-09-05,Decision to open a market investigation based on Art.3(5) and Art.17(3),Market investigation
+DMA.100034,Microsoft - online advertising services,Microsoft,2023-09-05,Decision to open a market investigation based on Art.3(5) and Art.17(3),Market investigation
+DMA.100015,Microsoft - online search engines,Microsoft,2023-09-05,Decision to open a market investigation based on Art.3(5) and Art.17(3),Market investigation
+DMA.100038,Samsung - web browsers,Samsung,2023-09-05,Decision accepting rebuttal,Rebuttal accepted
+DMA.100022,Apple - number-independent interpersonal communications services,Apple,2024-02-12,Decision accepting rebuttal,Rebuttal accepted
+DMA.100028,Microsoft - web browsers,Microsoft,2024-02-12,Decision accepting rebuttal,Rebuttal accepted
+DMA.100034,Microsoft - online advertising services,Microsoft,2024-02-12,Decision accepting rebuttal,Rebuttal accepted
+DMA.100015,Microsoft - online search engines,Microsoft,2024-02-12,Decision accepting rebuttal,Rebuttal accepted
+DMA.100075,Alphabet - Online Intermediation services - app stores - Google Play - Art.5(4),Alphabet,2024-03-25,Decision to open proceedings based on Art.20 and Art.29,Proceedings opened
+DMA.100193,Alphabet - Online Search Engine - Google Search - Art. 6(5),Alphabet,2024-03-25,Decision to open proceedings based on Art.20 and Art.29,Proceedings opened
+DMA.100185,Apple - Operating systems - iOS - Art. 6(3),Apple,2024-03-25,Decision to open proceedings based on Art.20 and Art.29,Proceedings opened
+DMA.100109,Apple - Online Intermediation Services - app stores - AppStore - Art. 5(4),Apple,2024-03-25,Decision to open proceedings based on Art.20 and Art.29,Proceedings opened
+DMA.100097,Meta - Number-Independent Interpersonal Communication Services - Messenger - Art. 7(1),Meta,2024-03-25,Decision to extend time limits based on Art.7(6),Other procedural decision
+DMA.100055,Meta - Article 5(2),Meta,2024-03-25,Decision to open proceedings based on Art.20 and Art.29,Proceedings opened
+DMA.100047,Apple - iPadOS,Apple,2024-04-29,Designation decision,Designated
+DMA.100019,Booking - Online intermediation services - verticals,Booking,2024-05-13,Designation decision,Designated
+DMA.100042,ByteDance - online advertising services,ByteDance,2024-05-13,Decision accepting rebuttal,Rebuttal accepted
+DMA.100232,X - online advertising services,X,2024-05-13,Decision accepting rebuttal,Rebuttal accepted
+DMA.100041,X - online social networking services,X,2024-05-13,Decision to open a market investigation based on Art.3(8) and Art.17(1),Market investigation
+DMA.100206,Apple – new business terms,Apple,2024-06-24,Decision to open proceedings based on Art.20 and Art.29,Proceedings opened
+DMA.100203,Apple – Operating systems – iOS – Article 6(7) – SP – Features for Connected Physical Devices,Apple,2024-09-19,Decision to open proceedings based on Art.8(2),Proceedings opened
+DMA.100204,SP - Apple - Article 6(7) – process,Apple,2024-09-19,Decision to open proceedings based on Art.8(2),Proceedings opened
+DMA.100041,X - online social networking services,X,2024-10-16,Decision accepting rebuttal,Rebuttal accepted
+DMA.100203,Apple – Operating systems – iOS – Article 6(7) – SP – Features for Connected Physical Devices,Apple,2024-12-18,Preliminary findings based on Art.8(5),Preliminary findings
+DMA.100204,SP - Apple - Article 6(7) – process,Apple,2024-12-18,Preliminary findings based on Art.8(5),Preliminary findings
+DMA.100203,Apple – Operating systems – iOS – Article 6(7) – SP – Features for Connected Physical Devices,Apple,2025-03-19,Decision based on Art.8,Final decision
+DMA.100204,SP - Apple - Article 6(7) – process,Apple,2025-03-19,Decision based on Art.8,Final decision
+DMA.100185,Apple - Operating systems - iOS - Art. 6(3),Apple,2025-04-23,Closure decision,Final decision
+DMA.100109,Apple - Online Intermediation Services - app stores - AppStore - Art. 5(4),Apple,2025-04-23,Non-compliance decision based on Art.29,Final decision
+DMA.100044,Meta - online intermediation services - marketplace,Meta,2025-04-23,Review of designation decision based on Art.4,Designated
+DMA.100055,Meta - Article 5(2),Meta,2025-04-23,Non-compliance decision based on Art.29,Final decision
+DMA.100203,Apple – Operating systems – iOS – Article 6(7) – SP – Features for Connected Physical Devices,Apple,2025-08-04,Decision under waiver clause,Other procedural decision
+DMA.100231,Alphabet - Google Search – Site reputation abuse policy,Alphabet,2025-11-12,Decision to open proceedings based on Art.20 and Art.29,Proceedings opened
+DMA.100033,Amazon - cloud computing services,Amazon,2025-11-18,Decision to open a market investigation based on Art.3(8) and Art.17(1),Market investigation
+DMA.100236,Cloud - Article 19,Cloud services,2025-11-18,Decision to open a market investigation into new services and new practices based on Art.19,Market investigation
+DMA.100032,Microsoft - cloud computing services,Microsoft,2025-11-18,Decision to open a market investigation based on Art.3(8) and Art.17(1),Market investigation
+DMA.100209,SP – Alphabet – Article 6(11),Alphabet,2026-01-27,Decision to open proceedings based on Art.8(2),Proceedings opened
+DMA.100220,Alphabet - OS - Google Android - Art. 6(7) – SP – AI,Alphabet,2026-01-27,Decision to open proceedings based on Art.8(2),Proceedings opened
+DMA.100045,Apple - online advertising services,Apple,2026-02-05,Decision accepting rebuttal,Rebuttal accepted
+DMA.100014,Apple - online intermediation services - verticals,Apple,2026-02-05,Decision accepting rebuttal,Rebuttal accepted
+DMA.100209,SP – Alphabet – Article 6(11),Alphabet,2026-04-16,Preliminary findings based on Art.8(5),Preliminary findings
+DMA.100220,Alphabet - OS - Google Android - Art. 6(7) – SP – AI,Alphabet,2026-04-27,Preliminary findings based on Art.8(5),Preliminary findings
