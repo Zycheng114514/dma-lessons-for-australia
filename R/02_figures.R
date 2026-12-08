@@ -18,6 +18,9 @@ shorten <- function(x, n = 320) if_else(str_length(x) > n, paste0(str_sub(x, 1, 
 html <- function(x) str_replace_all(x, c("&" = "&amp;", "<" = "&lt;", ">" = "&gt;", "\n" = "<br>"))
 level_name <- function(score) case_when(score == 1 ~ "Full", score == 0.5 ~ "Partial", score == 0 ~ "None")
 two <- function(x) sprintf("%.2f", round(x + 1e-9, 2))  # round half up, as the index's documents do
+# Numbers a reader sees take a true minus sign (−), not a hyphen
+num1 <- function(x, format = "%.1f") str_replace(sprintf(format, x), "-", "\u2212")
+minus <- function(text) str_replace_all(text, "(?<=[ (])-(?=\\d)", "\u2212")  # in running text; leaves "EU-27" alone
 
 index_scores <- read_csv("data/processed/index_scores.csv", show_col_types = FALSE)
 legal_scores <- read_csv("data/processed/legal_scores.csv", show_col_types = FALSE)
@@ -149,11 +152,11 @@ europe <- country_month %>%
   inner_join(europe_grid, by = "iso2") %>%
   left_join(select(country_change, iso2, change, ratio_before, ratio_after), by = "iso2") %>%
   mutate(role = case_when(iso2 == "EU27" ~ "average", group == "EU member state" ~ "focus", TRUE ~ "context"),
-         tooltip = sprintf("<b>%s</b> (%s)<br>Average before: %.1f<br>Average after: %.1f<br>Change: %.1f points",
-                           name, if_else(role == "context", "not in the EU", "EU"), ratio_before, ratio_after, change))
+         tooltip = minus(sprintf("<b>%s</b> (%s)<br>Average before: %.1f<br>Average after: %.1f<br>Change: %.1f points",
+                                 name, if_else(role == "context", "not in the EU", "EU"), ratio_before, ratio_after, change)))
 panels <- europe %>%
   distinct(iso2, name, row, col, role, change) %>%
-  mutate(label = sprintf("%s %+.1f", recode(name, !!!short_names), change))
+  mutate(label = paste(recode(name, !!!short_names), num1(change, "%+.1f")))
 key <- filter(panels, iso2 == "EU27")
 key_labels <- bind_rows(
   tibble(date = as.Date("2021-10-01"), ratio = c(100, 60), label = c("100", "60"), hjust = 1, vjust = 0.5),
@@ -163,8 +166,9 @@ key_labels <- bind_rows(
 fig_europe <- ggplot(europe, aes(date, ratio)) +
   geom_hline(data = crossing(panels, y = c(60, 80, 100)), aes(yintercept = y),
              colour = col[["grid"]], linewidth = 0.25) +
-  geom_vline(data = panels, aes(xintercept = policy_date), linetype = "22", linewidth = 0.3,
-             colour = col[["reference"]]) +
+  # the policy date, drawn up to 100 so that it stops under the country's name
+  geom_segment(data = mutate(panels, date = policy_date), aes(x = date, xend = date), y = 40, yend = 100,
+               linetype = "22", linewidth = 0.3, colour = col[["reference"]]) +
   geom_line_interactive(aes(colour = role, linewidth = role, tooltip = tooltip, data_id = iso2)) +
   geom_text(data = panels, aes(x = as.Date("2021-12-01"), y = 104, label = label,
                                fontface = if_else(role == "average", "bold", "plain")),
@@ -200,13 +204,15 @@ search <- country_change %>%
          row = fct_reorder(row, google_change, .desc = TRUE),
          row = fct_relevel(row, "Each member state", "EU-27, weighted average", after = Inf),
          role = if_else(group == "In the EU", "focus", "context"),
-         label = if_else(row == "Each member state", NA, sprintf("%.1f", google_change)),
-         tooltip = sprintf("<b>%s</b><br>Google's share before: %.1f%%<br>after: %.1f%%<br>Change: %.1f points",
-                           name, google_before, google_after, google_change))
+         label = if_else(row == "Each member state", NA, num1(google_change)),
+         tooltip = minus(sprintf("<b>%s</b><br>Google's share before: %.1f%%<br>after: %.1f%%<br>Change: %.1f points",
+                                 name, google_before, google_after, google_change)))
+# the smallest and largest member-state changes are named under their dots; the largest is
+# right-aligned so that its name stays clear of the zero line
 search_ends <- search %>%
   filter(row == "Each member state") %>%
   slice(which.min(google_change), which.max(google_change)) %>%
-  mutate(label = sprintf("%s %.1f", name, google_change))
+  mutate(label = paste(name, num1(google_change)), hjust = c(0.5, 1), x = google_change + c(0, 0.25))
 
 fig_search <- ggplot(search, aes(google_change, row)) +
   geom_vline(xintercept = 0, colour = col[["context"]], linewidth = 0.4) +
@@ -216,13 +222,13 @@ fig_search <- ggplot(search, aes(google_change, row)) +
                          position = position_jitter(width = 0, height = 0.2, seed = 1)) +
   geom_point_interactive(data = filter(search, row != "Each member state"),
                          aes(colour = role, tooltip = tooltip, data_id = iso2), size = 3.2) +
-  geom_text(aes(label = label, colour = role), nudge_y = 0.38, size = pt_to_mm(project_type$label),
+  geom_text(aes(label = label, colour = role), hjust = 1, nudge_x = -0.38, size = pt_to_mm(project_type$label),
             fontface = "bold", na.rm = TRUE, family = font) +
-  geom_text(data = search_ends, aes(label = label), nudge_y = -0.42, size = pt_to_mm(project_type$annotation),
-            colour = col[["ink_soft"]], family = font) +
+  geom_text(data = search_ends, aes(x = x, label = label, hjust = hjust), nudge_y = -0.42,
+            size = pt_to_mm(project_type$annotation), colour = col[["ink_soft"]], family = font) +
   facet_grid(group ~ ., scales = "free_y", space = "free_y") +
   scale_colour_focus() +
-  scale_x_continuous(limits = c(-20, 0.5), breaks = seq(-20, 0, 5)) +
+  scale_x_continuous(limits = c(-21.5, 0.5), breaks = seq(-20, 0, 5), labels = ~ num1(.x, "%.0f")) +
   labs(title = "Google's share of search fell no more in the EU than outside it",
        subtitle = paste0("Change in Google's share of search page views (all devices), Jan 2022 to Feb 2024 vs Apr 2024 to Aug 2026, ",
                          "percentage points.\nEach small dot is one EU member state."),
@@ -270,7 +276,7 @@ fig_stages <- ggplot(stages, aes(step, company)) +
                          stroke = 1) +
   geom_text(data = date_labels, aes(label = label), nudge_y = 0.42, size = pt_to_mm(project_type$label),
             fontface = "bold", colour = col[["ink"]], family = font) +
-  annotate("text", x = 4.22, y = 6.5, label = "12 to 13 months after\nthe obligations applied", hjust = 0,
+  annotate("text", x = 4.34, y = 6.5, label = "12 to 13 months after\nthe obligations applied", hjust = 0,
            vjust = 0.5, size = pt_to_mm(project_type$annotation), fontface = "italic", colour = col[["ink_soft"]],
            lineheight = 0.95, family = font) +
   scale_x_continuous(breaks = 1:4, labels = c("Designated", "Proceedings\nopened", "Preliminary\nfindings",
@@ -403,10 +409,10 @@ slope_end <- tibble(layer = c("de_jure", "de_facto", "de_facto", "de_facto"),
 fig_slope <- ggplot(slope, aes(date, index, group = place)) +
   geom_line(aes(colour = layer), linewidth = 1.1) +
   geom_point_interactive(aes(colour = layer, tooltip = tooltip, data_id = place), size = 2.6) +
-  geom_text(data = slope_start, aes(y = y, label = label, colour = layer), hjust = 1, nudge_x = -25,
+  geom_text(data = slope_start, aes(y = y, label = label, colour = layer), hjust = 1, nudge_x = -45,
             size = pt_to_mm(project_type$label), fontface = "bold", family = font) +
   geom_text(data = slope_end, aes(x = as.Date("2026-07-01"), y = y, label = label, colour = layer),
-            inherit.aes = FALSE, hjust = 0, nudge_x = 25, size = pt_to_mm(project_type$label),
+            inherit.aes = FALSE, hjust = 0, nudge_x = 45, size = pt_to_mm(project_type$label),
             fontface = "bold", family = font) +
   facet_wrap(~ panel) +
   scale_colour_manual(values = c(de_jure = col[["context"]], de_facto = col[["focus"]]), guide = "none") +
@@ -441,8 +447,8 @@ world <- ne_countries(scale = 50, returnclass = "sf") %>%
   left_join(select(country_change, iso2, name, change, ratio_before, ratio_after, class), by = "iso2") %>%
   mutate(class = if_else(admin == "Northern Cyprus", "No data", class),  # not in Statcounter
          tooltip = if_else(is.na(change), paste0("<b>", admin, "</b><br>No data"),
-                           sprintf("<b>%s</b><br>Average before: %.1f<br>Average after: %.1f<br>Change: %.1f points",
-                                   name, ratio_before, ratio_after, change)))
+                           minus(sprintf("<b>%s</b><br>Average before: %.1f<br>Average after: %.1f<br>Change: %.1f points",
+                                         name, ratio_before, ratio_after, change))))
 europe_sf <- filter(world, !is.na(class))
 other_land <- filter(world, is.na(class))
 eu_border <- world %>% filter(iso2 %in% eu_codes) %>% summarise(key = "EU member state")
@@ -464,9 +470,9 @@ nudges <- tribble(
 map_labels <- europe_sf %>%
   filter(!is.na(change), as.numeric(st_area(geometry)) > 2e10) %>%
   left_join(nudges, by = "iso2") %>%
-  mutate(dx = replace_na(dx, 0), dy = replace_na(dy, 0), label = sprintf("%.1f", change),
+  mutate(dx = replace_na(dx, 0), dy = replace_na(dy, 0), label = num1(change),
          dark = class %in% c("Fell by 12 or more", "Fell by 8 to 12"))
-change_of_code <- function(code) sprintf("%.1f", country_change$change[country_change$iso2 == code])
+change_of_code <- function(code) num1(country_change$change[country_change$iso2 == code])
 
 fig_map <- ggplot() +
   geom_sf(data = other_land, fill = col[["grid"]], colour = col[["paper"]], linewidth = 0.15) +
@@ -520,7 +526,12 @@ timeline <- decisions %>%
                                          stage == "Other procedural decision" ~ -0.24,
                                          TRUE ~ 0.18 * (stage == "Proceedings opened")),
          label = if_else(n > 1, as.character(n), ""),
-         tooltip = paste0("<b>", format(date, "%d %b %Y"), " · ", stage, "</b><br>", detail))
+         tooltip = paste0("<b>", format(date, "%d %b %Y"), " · ", stage, "</b><br>", detail)) %>%
+  # a count sits to the right of its mark, or to the left where the next mark or the policy line is in the way
+  group_by(row) %>%
+  mutate(left = map_lgl(seq_along(date), ~ any(date > date[.x] & date < date[.x] + 50 & abs(y - y[.x]) < 0.1)) |
+           abs(as.numeric(date + 20 - policy_date)) < 12) %>%
+  ungroup()
 designation_marks <- timeline %>% filter(str_starts(track, "Designation")) %>%
   mutate(stage = factor(stage, levels = names(project_shapes)))
 compliance_marks <- timeline %>% filter(str_starts(track, "Compliance")) %>%
@@ -538,7 +549,7 @@ fig_timeline <- ggplot() +
                              size = stage == "Final decision"),
                          shape = if_else(compliance_marks$stage == "Final decision", 18,
                                          if_else(compliance_marks$stage == "Other procedural decision", 1, 16))) +
-  geom_text(data = timeline, aes(date, y, label = label), nudge_x = 20, hjust = 0,
+  geom_text(data = timeline, aes(date + if_else(left, -20, 20), y, label = label, hjust = if_else(left, 1, 0)),
             size = pt_to_mm(8), colour = col[["ink_soft"]], family = font) +
   facet_wrap(~ track, ncol = 1, scales = "free_y", space = "free_y") +
   scale_shape_designation(name = "Designation") +
@@ -549,7 +560,10 @@ fig_timeline <- ggplot() +
   scale_y_continuous(breaks = 1:4, labels = c("Alphabet", "Meta", "Apple", "All companies"),
                      expand = expansion(add = c(0.45, 0.75))) +
   coord_cartesian(xlim = as.Date(c("2023-08-15", "2026-06-15"))) +
-  guides(shape = guide_legend(order = 1, nrow = 1), colour = guide_legend(order = 2, nrow = 1)) +
+  # legend keys drawn as the marks are: a diamond for a final decision, a hollow circle for a procedural one
+  guides(shape = guide_legend(order = 1, nrow = 1, override.aes = list(size = 3)),
+         colour = guide_legend(order = 2, nrow = 1,
+                               override.aes = list(shape = c(16, 16, 18, 1), size = c(3.6, 3.6, 5, 3.2)))) +
   labs(title = "Proceedings opened within three weeks; the first final decisions took a year",
        subtitle = "Every formal decision in the European Commission's DMA case register, September 2023 to April 2026",
        x = NULL, y = NULL,
@@ -558,6 +572,7 @@ fig_timeline <- ggplot() +
                         "Source: European Commission, Digital Markets Act case register, all cases, exported 29 May 2026.")) +
   theme_project() +
   theme(panel.grid.major.y = element_line(colour = col[["grid"]], linewidth = 0.3),
+        axis.text.y = element_text(size = 10, colour = col[["ink"]]),
         legend.position = "bottom", legend.box = "vertical", legend.box.just = "left",
         legend.spacing.y = unit(1, "pt"), legend.margin = margin(0, 0, 0, 0),
         legend.text = element_text(size = 9), legend.title = element_text(size = 9.5))

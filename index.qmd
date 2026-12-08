@@ -13,87 +13,188 @@ format:
       text: |
         <meta name="darkreader-lock">
         <style>
-          /* Plain look in the theme's colours: white bar, square cards, no shadows */
-          .navbar { background-color: #FFFFFF !important; border-bottom: 1px solid #E3E7EA; }
-          .navbar .navbar-title, .navbar .nav-link { color: #1F2A33 !important; }
-          body { background-color: #F2F4F5; }
+          /* The page's colours are the design brief's: ink, ink-soft, paper, grid, context and focus.
+             Two lighter tints (focus-light, on-ink) carry text on the dark opening panel. */
+          :root { --ink: #1F2A33; --ink-soft: #4F5B66; --paper: #FFFFFF; --grid: #E3E7EA; --rule: #D3D9DF;
+            --context: #87929C; --focus: #1660A8; --page: #F3F5F7; --focus-light: #9DC3EA; --on-ink: #CBD3DA;
+            --on-ink-soft: #98A5B0; --wrap: 1400px; }
+          html { scroll-behavior: smooth; }
+          @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+          body { background-color: var(--page); }
+          body.quarto-dashboard { height: auto !important; min-height: 100vh; }  /* Quarto fixes it at one screen */
           .quarto-dashboard .page-layout-custom { background: transparent; }
-          .card { border-radius: 0; box-shadow: none; border-color: transparent; }
-          .card-header { background: #FFFFFF; font-weight: 700; color: #1F2A33; border-bottom: 1px solid #E3E7EA; }
-          .lead-text { font-size: 1.06rem; line-height: 1.55; max-width: 880px; }
-          .lead-text p { margin-bottom: 0.6rem; }
-          .note { color: #4F5B66; font-size: 0.82rem; line-height: 1.4; margin: 2px 0 6px; }
-          .legend { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 0.78rem; margin: 6px 0 0; }
-          .swatch { display: inline-block; width: 16px; height: 11px; margin-right: 5px; }
-          .swatch.eu { border: 1.5px solid #1660A8; }
-          .controls { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; margin: 0 0 6px; }
-          .controls select, .controls button { font-size: 0.85rem; color: #1F2A33; background: white;
-            border: 1px solid #87929C; border-radius: 3px; padding: 4px 8px; }
-          .controls select { flex: 1 1 auto !important; min-width: 0; }
-          .controls button { flex: 0 0 auto !important; }
-          .controls, .note, .legend, #numbers, .explorer .html-widget { flex: 0 0 auto !important; }
-          .girafe.html-widget { width: 100% !important; }
-          .girafe_container_std { width: 100%; height: 100%; }
-          code { color: #1F2A33; background: #F2F4F5; }
-          #numbers { font-size: 0.9rem; margin: 6px 0 0; }
           svg text { font-family: "Helvetica Neue", Arial, "Liberation Sans", sans-serif !important; }
-          .explorer-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; }
-          /* The story runs down the page: in each row the text is on the left and its chart on the
-             right. A blue rule and a label mark the start of each of the five steps. */
-          .story { border: none; background: transparent; }
-          .story > .card-body { font-size: 1rem; line-height: 1.6; padding: 2px 28px 4px 2px; }
-          .story p { margin-bottom: 0.6rem; }
-          .step { display: block; border-top: 3px solid #1660A8; padding-top: 8px; margin-bottom: 4px;
-            color: #1660A8; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em;
-            text-transform: uppercase; scroll-margin-top: 72px; }
+          code { color: var(--ink); background: var(--page); }
+
+          /* Header: stays at the top, with a link to each step and a line that shows how far down the reader is */
+          #quarto-dashboard-header { position: sticky; top: 0; z-index: 1030; }
+          .navbar { background-color: #FFFFFF !important; border-bottom: 1px solid var(--grid); }
+          .navbar .navbar-title, .navbar .nav-link { color: var(--ink) !important; }
+          .navbar .navbar-container { max-width: calc(var(--wrap) + 56px); margin: 0 auto; padding: 0 28px; }
+          .navbar .navbar-title-text { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.005em; }
+          .navbar .navbar-author { font-size: 0.86rem; color: var(--ink-soft); }
+          .step-nav { margin-left: auto; display: flex; gap: 2px; align-items: center; }
+          .step-nav a { color: var(--ink-soft); font-size: 0.86rem; padding: 6px 11px; text-decoration: none;
+            border-radius: 999px; white-space: nowrap; transition: background-color .15s, color .15s; }
+          .step-nav a:hover { color: var(--ink); background: var(--page); }
+          .step-nav a.active { color: #FFFFFF; font-weight: 700; background: var(--focus); }
+          .progress-line { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: var(--focus); }
+
+          /* Page frame: one centred column, at most 1400 px wide. Quarto makes every row as tall as the
+             tallest one; here each row is as tall as its content. */
+          .quarto-dashboard-content { padding: 0 28px 64px !important; }
+          .quarto-dashboard-content > .bslib-grid { width: 100%; max-width: var(--wrap); margin: 0 auto; }
+          .quarto-dashboard-content .bslib-grid { grid-template-rows: none !important; grid-auto-rows: auto !important;
+            gap: 20px 36px; }
+
+          /* Panels */
+          .card { border: 1px solid var(--grid); border-radius: 10px; box-shadow: 0 1px 2px rgba(31, 42, 51, 0.04);
+            background: var(--paper); }
+          .card-header { background: transparent; font-weight: 700; color: var(--ink); font-size: 1rem;
+            border-bottom: 1px solid var(--grid); padding: 14px 22px; }
+          .card-header + .card-body { padding: 16px 22px 18px; font-size: 0.94rem; line-height: 1.58; }
+          .card-body li { margin-bottom: 0.35rem; }
+          .note { color: var(--ink-soft); font-size: 0.82rem; line-height: 1.4; margin: 2px 0 6px; }
           .subhead { font-weight: 700; }
-          .anchor { display: block; scroll-margin-top: 72px; }
-          /* Quarto makes every row as tall as the tallest one; here each row is as tall as its
-             content, and each chart takes its height from its width (no bands above and below) */
-          .quarto-dashboard-content .bslib-grid { grid-template-rows: none !important; grid-auto-rows: auto !important; }
+          .nb { white-space: nowrap; }
+          .story .bslib-full-screen-enter, .hero .bslib-full-screen-enter { display: none !important; }  /* no expand button on text */
+
+          /* The opening panel: dark, from edge to edge, with the claim as the headline */
+          .hero { background: var(--ink); color: #FFFFFF; border: none; border-radius: 0; overflow: visible;
+            box-shadow: 0 0 0 100vmax var(--ink); clip-path: inset(0 -100vmax); }
+          .hero > .card-body { padding: 50px 0 30px; overflow: visible; }
+          .hero > .card-body > * { flex: 0 0 auto !important; }  /* Quarto would let the text shrink */
+          .eyebrow { display: block; color: var(--focus-light); font-size: 0.78rem; font-weight: 700;
+            letter-spacing: 0.09em; text-transform: uppercase; margin-bottom: 16px; }
+          .hero-title { font-size: clamp(2rem, 3.7vw, 3.3rem); font-weight: 700; line-height: 1.07;
+            letter-spacing: -0.022em; color: #FFFFFF; max-width: 960px; margin: 0 0 30px; text-wrap: balance; }
+          .hero-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; max-width: 1240px; margin-bottom: 40px; }
+          .hero-col { font-size: 1.05rem; line-height: 1.6; color: var(--on-ink); }
+          .hero-col p { margin: 0; text-wrap: pretty; }
+          .hero-label { display: block; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.09em;
+            text-transform: uppercase; color: var(--on-ink-soft); margin-bottom: 8px; }
+          .hero-answer { color: #FFFFFF; font-size: 1.12rem; line-height: 1.55; border-left: 3px solid var(--focus-light);
+            padding-left: 24px; }
+          .hero-answer .hero-label { color: var(--focus-light); }
+          .hero .note { display: block; color: var(--on-ink-soft); font-size: 0.84rem; margin: 30px 0 0;
+            padding-top: 16px; border-top: 1px solid #34424E; }
+          .hero .note strong { color: var(--on-ink); }
+          .hero .note a { color: var(--focus-light); }
+
+          /* The story line: five numbered stops on one line, each a link to its step */
+          .storyline > p { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; }
+          .storyline a.sl-box { position: relative; display: block; padding: 46px 24px 0 0; color: #FFFFFF;
+            text-decoration: none; line-height: 1.32; }
+          .storyline a.sl-box::before { content: ""; position: absolute; top: 15px; left: 0; right: 0; height: 2px;
+            background: #3D4C59; }
+          .storyline a.sl-box:last-child::before { display: none; }
+          .sl-num { position: absolute; top: 0; left: 0; width: 32px; height: 32px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; background: var(--ink);
+            border: 2px solid var(--focus-light); color: #FFFFFF; font-size: 0.88rem; font-weight: 700;
+            transition: background-color .15s, color .15s; }
+          .storyline a.sl-box:hover .sl-num, .storyline a.sl-box:focus-visible .sl-num { background: var(--focus-light); color: var(--ink); }
+          .sl-name { display: block; color: var(--focus-light); font-size: 0.76rem; font-weight: 700;
+            letter-spacing: 0.09em; text-transform: uppercase; margin-bottom: 7px; }
+          .sl-q { display: block; color: var(--on-ink-soft); font-size: 0.88rem; margin-bottom: 4px; }
+          .sl-a { display: block; font-weight: 700; font-size: 1.02rem; text-wrap: balance; }
+          .storyline a.sl-box:hover .sl-a { text-decoration: underline; text-decoration-color: var(--focus-light);
+            text-underline-offset: 4px; }
+
+          /* A step: its question, number and answer on the left, where they stay in view while the
+             charts that answer it scroll past on the right */
+          .quarto-dashboard-content > .bslib-grid > .bslib-grid:has(.step) { margin-top: 30px; padding-top: 46px;
+            border-top: 1px solid var(--rule); }
+          .quarto-dashboard-content > .bslib-grid > .bslib-grid:has(#law) { margin-top: 0; padding-top: 30px; border-top: none; }
+          .story { border: none; background: transparent; box-shadow: none; border-radius: 0; overflow: visible;
+            align-self: start; position: sticky; top: 64px; }
+          .story.no-stick, .story.section-head { position: static; }
+          .story > .card-body { font-size: 1rem; line-height: 1.6; padding: 0; overflow: visible; }
+          .story > .card-body > * { flex: 0 0 auto !important; }
+          .story p { margin-bottom: 0.7rem; text-wrap: pretty; }
+          .step { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; color: var(--focus);
+            font-size: 0.8rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; scroll-margin-top: 76px; }
+          .step-num { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px;
+            border-radius: 50%; background: var(--focus); color: #FFFFFF; font-size: 0.92rem; letter-spacing: 0; }
+          .question { display: block; font-size: 1.72rem; font-weight: 700; line-height: 1.16; letter-spacing: -0.014em;
+            margin-bottom: 16px; text-wrap: balance; }
+          .bignum { display: block; font-size: 3.5rem; font-weight: 700; line-height: 1; letter-spacing: -0.028em; }
+          .bigcap { display: block; color: var(--ink-soft); font-size: 0.9rem; line-height: 1.4; margin: 6px 0 14px;
+            padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+          .story ol { padding-left: 0; list-style: none; counter-reset: point; margin: 4px 0 0; }
+          .story ol > li { counter-increment: point; position: relative; padding-left: 34px; margin-bottom: 0.8rem; }
+          .story ol > li::before { content: counter(point); position: absolute; left: 0; top: 2px; width: 23px; height: 23px;
+            border-radius: 50%; border: 1.5px solid var(--focus); color: var(--focus); font-size: 0.78rem;
+            font-weight: 700; display: flex; align-items: center; justify-content: center; }
+          .section-head .question { font-size: 1.45rem; margin-bottom: 4px; }
+          .mini-figure { background: var(--paper); border: 1px solid var(--grid); border-radius: 10px;
+            padding: 14px 14px 8px; margin-top: 8px; box-shadow: 0 1px 2px rgba(31, 42, 51, 0.04); }
+          .mini-figure .subhead { display: block; font-size: 0.92rem; margin-bottom: 2px; }
+          .mini-figure .note { display: block; margin: 4px 0 2px; }
+          .mini-figure .cell, .mini-figure .cell-output-display { overflow: visible !important; padding: 0 !important; }
+
+          /* A chart panel: a sentence on what to look for, the chart, then how to read it further */
+          .figure { padding: 10px 0 12px; }  /* Quarto gives the text and the chart of a panel a body each */
+          .figure > .card-body { padding: 0 28px; gap: 0; overflow: visible; }
+          .figure > .card-body > * { flex: 0 0 auto !important; }
+          .figure > .cell.card-body { padding: 0 12px !important; }
+          .figure .cell-output-display { padding: 0 !important; overflow: visible !important; }
+          .lead-in { font-size: 1rem; line-height: 1.58; max-width: 78ch; margin: 12px 0 6px; text-wrap: pretty; }
+          .lead-in p { margin: 0 0 0.5rem; }
+          .lead-in p:last-child { margin-bottom: 0; }
+          .hint { color: var(--ink-soft); font-size: 0.82rem; line-height: 1.5; margin: 4px 0 6px; }
+          .hint p { margin: 0; }
+          .tag { display: inline-block; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; line-height: 1.5;
+            text-transform: uppercase; color: var(--focus); background: #EEF5FC; border: 1px solid #C2D7EC;
+            border-radius: 4px; padding: 0 6px; margin-right: 3px; vertical-align: 1px; }
+          /* each chart takes its height from its width (no bands above and below) */
+          .girafe.html-widget { width: 100% !important; }
+          .girafe_container_std { width: 100%; }
           .girafe.html-widget, .girafe_container_std { height: auto !important; }
           .girafe_container_std svg { width: 100% !important; height: auto !important; }
-          /* Each step: a question, one number that answers it, then the evidence */
-          .question { display: block; font-size: 1.35rem; font-weight: 700; line-height: 1.25; margin-bottom: 10px; }
-          .bignum { display: block; font-size: 3rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; margin-top: 4px; }
-          .bigcap { display: block; color: #4F5B66; font-size: 0.85rem; line-height: 1.35; margin: 2px 0 12px; }
-          /* The story line across the top: five linked steps */
-          .storyline { padding: 22px 0 14px; }  /* padding: Quarto zeroes the margins of a card's paragraphs */
-          .storyline > p { display: flex; align-items: stretch; gap: 8px; margin: 0; }
-          .storyline a.sl-box { flex: 1 1 0; display: block; background: #F2F4F5; border-top: 3px solid #1660A8;
-            padding: 10px 12px 12px; color: #1F2A33; text-decoration: none; line-height: 1.3; }
-          .storyline a.sl-box:hover { background: #E3E7EA; }
-          .sl-step { display: block; color: #1660A8; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-          .sl-q { display: block; color: #4F5B66; font-size: 0.82rem; margin: 2px 0; }
-          .sl-a { display: block; font-weight: 700; font-size: 1rem; }
-          /* The opening panel: the claim as a headline */
-          .hero > .card-body { padding: 30px 34px 20px; }
-          .hero > .card-body > * { flex: 0 0 auto !important; }  /* Quarto would let the text shrink under the story line */
-          .eyebrow { display: block; color: #1660A8; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em;
-            text-transform: uppercase; margin-bottom: 8px; }
-          .hero-title { font-size: 2.5rem; font-weight: 700; line-height: 1.12; letter-spacing: -0.015em;
-            color: #1F2A33; max-width: 920px; margin: 0 0 16px; }
-          /* More room before each step */
-          .quarto-dashboard-content > .bslib-grid > .bslib-grid:has(.step) { margin-top: 34px; }
-          /* The header stays at the top, with a link to each step; the step on screen is underlined */
-          body.quarto-dashboard { height: auto !important; min-height: 100vh; }  /* Quarto fixes it at one screen */
-          #quarto-dashboard-header { position: sticky; top: 0; z-index: 1030; }
-          .step-nav { margin-left: auto; display: flex; gap: 2px; align-items: center; }
-          .step-nav a { color: #4F5B66; font-size: 0.88rem; padding: 6px 10px; text-decoration: none;
-            border-bottom: 2px solid transparent; white-space: nowrap; }
-          .step-nav a:hover { color: #1F2A33; }
-          .step-nav a.active { color: #1F2A33; font-weight: 700; border-bottom-color: #1660A8; }
-          .sl-arrow { flex: 0 0 auto; align-self: center; color: #87929C; font-size: 1.1rem; }
-          /* Narrow screens (tablets, phones, half-width windows): each row's text above its chart */
+
+          /* The explorer: a map and a line chart that share one selection */
+          .explorer-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 30px; margin: 18px 16px 4px; }
+          .explorer h6 { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.005em; color: var(--ink); margin: 0 0 4px; }
+          .explorer .note { font-size: 0.88rem; margin: 0 0 10px; }
+          .legend { display: flex; flex-direction: row !important; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem;
+            color: var(--ink-soft); margin: 8px 0 0; }
+          .swatch { display: inline-block; width: 14px; height: 11px; margin-right: 5px; border-radius: 2px; }
+          .swatch.eu { border: 1.5px solid var(--focus); }
+          .controls { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; margin: 0 0 6px; }
+          .controls select, .controls button { font-size: 0.86rem; color: var(--ink); background: #FFFFFF;
+            border: 1px solid #B9C2CA; border-radius: 6px; padding: 6px 10px; }
+          .controls select { flex: 1 1 auto !important; min-width: 0; }
+          .controls button { flex: 0 0 auto !important; cursor: pointer; }
+          .controls button:hover { background: var(--page); }
+          .controls select:focus-visible, .controls button:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+          .controls, .note, .legend, #numbers, .explorer .html-widget { flex: 0 0 auto !important; }
+          #numbers { font-size: 0.9rem; line-height: 1.5; margin: 10px 0 4px; padding: 10px 14px; background: #EEF5FC;
+            border-left: 3px solid var(--focus); border-radius: 0 6px 6px 0; }
+
+          /* The end of the page */
+          .page-footer { background: var(--ink); color: var(--on-ink); font-size: 0.84rem; }
+          .page-footer-inner { max-width: calc(var(--wrap) + 56px); margin: 0 auto; padding: 22px 28px; display: flex;
+            flex-wrap: wrap; gap: 8px 28px; justify-content: space-between; }
+          .page-footer b { color: #FFFFFF; }
+          .page-footer a { color: var(--focus-light); }
+
+          /* Narrow screens (tablets, phones, half-width windows): each step's text above its charts */
           @media (max-width: 991.98px) {
             .step-nav { display: none; }
-            .hero > .card-body { padding: 22px 18px 14px; }
-            .hero-title { font-size: 1.8rem; }
+            .quarto-dashboard-content { padding: 0 16px 48px !important; }
+            .navbar .navbar-container { padding: 0 16px; }
             .quarto-dashboard .bslib-grid { grid-template-columns: 1fr !important; }
-            .story > .card-body { padding-right: 2px; }
-            .storyline > p { flex-direction: column; }
-            .storyline a.sl-box { flex: 0 0 auto; }
-            .sl-arrow { transform: rotate(90deg); }
+            .story { position: static; }
+            .hero > .card-body { padding: 34px 0 24px; }
+            .hero-cols { grid-template-columns: 1fr; gap: 22px 0; margin-bottom: 34px; }
+            .storyline > p { grid-template-columns: 1fr; }
+            .storyline a.sl-box { padding: 3px 0 22px 48px; }
+            .storyline a.sl-box::before { top: 0; bottom: 0; left: 15px; right: auto; width: 2px; height: auto; }
+            .question { font-size: 1.5rem; }
+            .bignum { font-size: 3rem; }
+            .figure > .card-body { padding: 0 14px; }
+            .figure > .cell.card-body { padding: 0 4px !important; }
+            .explorer-grid { margin: 14px 10px 4px; }
           }
           /* Phones: the explorer's map and line chart one above the other */
           @media (max-width: 767.98px) {
@@ -102,8 +203,12 @@ format:
         </style>
     include-after-body:
       text: |
+        <footer class="page-footer"><div class="page-footer-inner">
+          <span><b>The DMA: lessons for Australia</b> · Zhiyang (Chris) Cheng · PPOL 5202 Data Visualization for Data Science, Georgetown University, Fall 2026</span>
+          <span><a href="https://github.com/Zycheng114514/dma-lessons-for-australia">Code and data on GitHub</a> · <a href="#top" id="to-top">Back to top ↑</a></span>
+        </div></footer>
         <script>
-          // A link to each step in the header; the step on screen is underlined
+          // The header: a link to each step (the one on screen is filled) and a line that grows as the reader scrolls
           (function () {
             var steps = [["law", "1 · Law"], ["market", "2 · Market"], ["users", "3 · Users"],
                          ["enforcement", "4 · Enforcement"], ["australia", "5 · Australia"], ["data", "Data"]];
@@ -117,6 +222,9 @@ format:
               nav.appendChild(a);
             });
             bar.appendChild(nav);
+            var line = document.createElement("div");
+            line.className = "progress-line";
+            bar.parentNode.appendChild(line);
             function update() {
               var current = null;
               steps.forEach(function (s) {
@@ -125,10 +233,28 @@ format:
                 if (r && r.height > 0 && r.top < window.innerHeight * 0.4) current = s[0];
               });
               nav.querySelectorAll("a").forEach(function (a) { a.classList.toggle("active", a.dataset.step === current); });
+              var room = document.documentElement.scrollHeight - window.innerHeight;
+              line.style.width = (room > 0 ? Math.min(100, 100 * window.scrollY / room) : 0) + "%";
+            }
+            // A step's text stays in view beside its charts. Where it is a little taller than the window it
+            // stays with its last line in view; where it is much taller it scrolls with the page.
+            function fit() {
+              var top = bar.parentNode.offsetHeight + 18;
+              document.querySelectorAll(".story").forEach(function (card) {
+                var label = card.querySelector(".step");
+                var over = card.offsetHeight - (window.innerHeight - top - 10);
+                // a small overflow hides the whole step label, so that no line is cut in half under the header
+                if (over > 0 && label) over = Math.max(over, label.offsetHeight + 12);
+                card.classList.toggle("no-stick", over > 120);
+                card.style.top = (over > 0 ? top - over : top) + "px";
+              });
             }
             window.addEventListener("scroll", update, { passive: true });
-            document.addEventListener("scroll", update, { passive: true, capture: true });
-            window.addEventListener("load", function () { setTimeout(update, 400); });
+            window.addEventListener("resize", function () { fit(); update(); });
+            window.addEventListener("load", function () { setTimeout(function () { fit(); update(); }, 400); });
+            document.getElementById("to-top").addEventListener("click", function (e) {
+              e.preventDefault(); window.scrollTo({ top: 0 });
+            });
           })();
           // Links to a step, such as #users (once the name of a page), scroll there after the charts have drawn
           window.addEventListener("load", function () {
@@ -166,8 +292,9 @@ interactive <- function(plot, width, height) {
   girafe(ggobj = plot, width_svg = width, height_svg = height,
          options = list(opts_hover(css = "stroke:#1F2A33;stroke-width:1.6px;"),
                         opts_hover_inv(css = "opacity:0.35;"),
-                        opts_tooltip(css = paste("background:#FFFFFF;color:#1F2A33;border:1px solid #87929C;",
-                                                 "padding:6px 8px;font-size:12px;line-height:1.35;max-width:360px;",
+                        opts_tooltip(css = paste("background:#FFFFFF;color:#1F2A33;border:1px solid #B9C2CA;",
+                                                 "border-radius:6px;box-shadow:0 6px 18px rgba(31,42,51,0.14);",
+                                                 "padding:8px 10px;font-size:12px;line-height:1.4;max-width:360px;",
                                                  "font-family:Helvetica Neue,Arial,sans-serif;")),
                         opts_selection(type = "none"), opts_toolbar(saveaspng = FALSE),
                         opts_sizing(rescale = TRUE)))
@@ -201,7 +328,7 @@ ireland <- country_month %>%
 
 # The linked map, bars and lines from Exercise 4. All three key their data by country name in
 # one crosstalk group, "Country", so a click in one selects the country in all of them. The map
-# and lines form the explorer; the bars sit beside the big map, for comparison outside Europe.
+# and lines form the explorer; the bars sit under the step's answer, for comparison outside Europe.
 eu27 <- country_change %>% filter(group == "EU member state") %>% pull(iso2)
 outside_europe <- c("AU", "US", "JP", "KR", "CA")
 font_px <- list(family = "Helvetica Neue, Arial, Liberation Sans, sans-serif",
@@ -209,8 +336,8 @@ font_px <- list(family = "Helvetica Neue, Arial, Liberation Sans, sans-serif",
 hover_style <- list(bgcolor = col[["paper"]], bordercolor = col[["context"]], font = font_px)
 
 change <- country_change %>%
-  mutate(tooltip = sprintf("<b>%s</b><br>Average before: %.1f<br>Average after: %.1f<br>Change: %.1f points",
-                           name, ratio_before, ratio_after, change))
+  mutate(tooltip = minus(sprintf("<b>%s</b><br>Average before: %.1f<br>Average after: %.1f<br>Change: %.1f points",
+                                 name, ratio_before, ratio_after, change)))
 pal <- project_palettes$difference
 oranges <- colorRampPalette(c(pal[["none"]], pal[["decrease"]]), space = "Lab")(5)
 class_colours <- c("Fell by 12 or more" = oranges[5], "Fell by 8 to 12" = oranges[4],
@@ -231,7 +358,7 @@ no_data <- filter(world, admin == "Northern Cyprus")  # not in Statcounter
 other_land <- filter(world, is.na(change), admin != "Northern Cyprus")
 eu_border <- world %>% filter(iso2 %in% eu27) %>% summarise() %>% st_boundary()
 
-map <- plot_ly(height = 380, colors = class_colours) %>%
+map <- plot_ly(height = 310, colors = class_colours) %>%
   add_sf(data = other_land, color = I(col[["grid"]]), stroke = I(col[["paper"]]), span = I(0.5), alpha = 1) %>%
   add_sf(data = no_data, color = I(class_colours[["No data"]]), stroke = I(col[["paper"]]), span = I(0.5),
          alpha = 1, text = "<b>Northern Cyprus</b><br>No data", hoverinfo = "text", hoveron = "fills") %>%
@@ -254,18 +381,18 @@ outside <- change %>%
   arrange(iso2 != "EU27", change) %>%
   mutate(label = if_else(iso2 == "JP", "Japan*", name), label = factor(label, levels = rev(label)))
 eu_bar <- filter(outside, iso2 == "EU27")
-bars <- plot_ly(height = 210, colors = class_colours) %>%
+bars <- plot_ly(height = 180, colors = class_colours) %>%
   add_bars(data = highlight_key(filter(outside, iso2 != "EU27"), ~name, group = "Country"),
-           x = ~change, y = ~label, color = ~class, text = ~sprintf("%.1f", change),
+           x = ~change, y = ~label, color = ~class, text = ~num1(change),
            hovertext = ~tooltip, hoverinfo = "text") %>%
   add_bars(data = eu_bar, x = ~change, y = ~label, color = I(class_colours[[eu_bar$class]]),
-           text = ~sprintf("%.1f", change), hovertext = ~tooltip, hoverinfo = "text",
+           text = ~num1(change), hovertext = ~tooltip, hoverinfo = "text",
            marker = list(line = list(color = col[["focus"]], width = 2))) %>%
   layout(font = font_px, hoverlabel = hover_style, showlegend = FALSE, dragmode = FALSE,
          barmode = "overlay", bargap = 0.35,
          xaxis = list(title = "Change in ratio points", range = c(-17.5, 0.5), fixedrange = TRUE,
                       gridcolor = col[["grid"]], zerolinecolor = col[["context"]]),
-         yaxis = list(title = "", fixedrange = TRUE), margin = list(l = 95, r = 10, t = 0, b = 40)) %>%
+         yaxis = list(title = "", fixedrange = TRUE), margin = list(l = 95, r = 10, t = 0, b = 36)) %>%
   style(textposition = "outside", textfont = list(color = col[["ink"]])) %>%
   config(displayModeBar = FALSE) %>%
   highlight(on = "plotly_click", opacityDim = 1,
@@ -281,11 +408,11 @@ averages <- country_month %>%
 lines <- country_month %>%
   filter(iso2 != "EU27") %>%
   left_join(select(change, iso2, ratio_before, ratio_after, change), by = "iso2") %>%
-  mutate(tooltip = sprintf("<b>%s</b>, %s: %.1f<br>Averages: %.1f before, %.1f after (%.1f)",
-                           name, format(date, "%b %Y"), ratio, ratio_before, ratio_after, change))
+  mutate(tooltip = minus(sprintf("<b>%s</b>, %s: %.1f<br>Averages: %.1f before, %.1f after (%.1f)",
+                                 name, format(date, "%b %Y"), ratio, ratio_before, ratio_after, change)))
 eu_line <- filter(country_month, iso2 == "EU27")
 
-trend <- plot_ly(highlight_key(lines, ~name, group = "Country"), height = 520) %>%
+trend <- plot_ly(highlight_key(lines, ~name, group = "Country"), height = 460) %>%
   group_by(name) %>%
   add_lines(x = ~date, y = ~ratio, color = I(col[["context_light"]]), line = list(width = 0.8),
             text = ~tooltip, hoverinfo = "text") %>%
@@ -319,8 +446,8 @@ trend <- plot_ly(highlight_key(lines, ~name, group = "Country"), height = 520) %
 # A country list (for microstates too small to click) and a Clear button set the same selection.
 # Under the chart, a sentence gives the selected country's averages next to the EU-27's.
 eu_numbers <- filter(change, iso2 == "EU27")
-eu_sentence <- sprintf("<b>EU-27</b>: %.1f before, %.1f after, a change of %.1f points.",
-                       eu_numbers$ratio_before, eu_numbers$ratio_after, eu_numbers$change)
+eu_sentence <- minus(sprintf("<b>EU-27</b>: %.1f before, %.1f after, a change of %.1f points.",
+                             eu_numbers$ratio_before, eu_numbers$ratio_after, eu_numbers$change))
 dips <- country_month %>%
   filter(iso2 %in% c("US", "AU")) %>%
   group_by(iso2) %>%
@@ -332,8 +459,8 @@ dips <- country_month %>%
 sentences <- change %>%
   filter(iso2 != "EU27") %>%
   left_join(dips, by = "iso2") %>%
-  mutate(text = sprintf("<b>%s</b>: %.1f before, %.1f after, a change of %.1f points.%s %s",
-                        name, ratio_before, ratio_after, change, replace_na(dip, ""), eu_sentence))
+  mutate(text = paste0(minus(sprintf("<b>%s</b>: %.1f before, %.1f after, a change of %.1f points.",
+                                     name, ratio_before, ratio_after, change)), replace_na(dip, ""), " ", eu_sentence))
 list_names <- change %>%
   filter(iso2 != "EU27") %>%
   mutate(list_group = case_when(group == "EU member state" ~ "EU member states",
@@ -369,6 +496,7 @@ map_legend <- div(
   span(span(class = "swatch eu"), "EU member state"))
 ```
 
+
 ## Row
 
 ::: {.card .hero}
@@ -378,15 +506,22 @@ map_legend <- div(
 <h1 class="hero-title">The EU changed the law faster than it changed what people use</h1>
 ```
 
-::: {.lead-text}
+::: {.hero-cols}
+::: {.hero-col}
+[The decision]{.hero-label}
+
 Australia's Treasury proposed a Digital Competition Regime in December 2024, to be run by the Australian Competition and Consumer Commission (ACCC). It is not yet law. Treasury has to decide which obligations to legislate first and what results it can promise ministers. The EU's Digital Markets Act (DMA) has imposed similar obligations on seven large platforms since 7 March 2024, so its first two and a half years are the best evidence available.
+:::
 
-**The answer:** the DMA changed EU law at once and market conditions about halfway, but people's choice of browser and search engine moved little more inside the EU than outside it, and formal enforcement took more than a year. Australia should legislate, but promise process, not market shares.
+::: {.hero-col .hero-answer}
+[The answer]{.hero-label}
 
+The DMA changed EU law at once and market conditions about halfway, but people's choice of browser and search engine moved little more inside the EU than outside it, and formal enforcement took more than a year. Australia should legislate, but promise process, not market shares.
+:::
 :::
 
 ::: {.storyline}
-[[1 · Law]{.sl-step}[Did the law change?]{.sl-q}[Yes, at once: all 16 protections]{.sl-a}](#law){.sl-box} [→]{.sl-arrow} [[2 · Market]{.sl-step}[Did the market follow?]{.sl-q}[About halfway: 0.5 against 1.00]{.sl-a}](#market){.sl-box} [→]{.sl-arrow} [[3 · Users]{.sl-step}[Did people switch?]{.sl-q}[Little more than elsewhere: `{r} change_of("EU27")` against `{r} change_of("AU")` in Australia]{.sl-a}](#users){.sl-box} [→]{.sl-arrow} [[4 · Enforcement]{.sl-step}[How fast was enforcement?]{.sl-q}[Slow: 12 to 13 months to the first final decisions]{.sl-a}](#enforcement){.sl-box} [→]{.sl-arrow} [[5 · Australia]{.sl-step}[What can Treasury promise?]{.sl-q}[Process, not market shares]{.sl-a}](#australia){.sl-box}
+[[1]{.sl-num}[Law]{.sl-name}[Did the law change?]{.sl-q}[Yes, at once: all 16 protections]{.sl-a}](#law){.sl-box}[[2]{.sl-num}[Market]{.sl-name}[Did the market follow?]{.sl-q}[About halfway: 0.5 against 1.00]{.sl-a}](#market){.sl-box}[[3]{.sl-num}[Users]{.sl-name}[Did people switch?]{.sl-q}[Little more than elsewhere: `{r} change_of("EU27")` against `{r} change_of("AU")` in Australia]{.sl-a}](#users){.sl-box}[[4]{.sl-num}[Enforcement]{.sl-name}[How fast was enforcement?]{.sl-q}[Slow: 12 to 13 months to the first final decisions]{.sl-a}](#enforcement){.sl-box}[[5]{.sl-num}[Australia]{.sl-name}[What can Treasury promise?]{.sl-q}[Process, not market shares]{.sl-a}](#australia){.sl-box}
 :::
 
 [Scroll down, or click a step: each one asks a question, answers it and shows the evidence. Hover over any chart for details; in step 3, **click a country** to follow it. [Sources and methods](#data) are at the end.]{.note}
@@ -394,10 +529,10 @@ Australia's Treasury proposed a Digital Competition Regime in December 2024, to 
 
 ## Row
 
-### Column {width="32%"}
+### Column {width="30%"}
 
 ::: {.card .story}
-[Step 1 · Law]{#law .step}
+[[1]{.step-num} Law]{#law .step}
 
 [Did the law change?]{.question}
 
@@ -406,22 +541,26 @@ Australia's Treasury proposed a Digital Competition Regime in December 2024, to 
 **Yes, at once.** Before its obligations applied, EU law fully covered only 1 of the 16 protections in search and 2 in app stores. By mid-2026 the EU and Germany cover all of them. Japan, whose smartphone act took full effect in December 2025, covers most (`{r} law_index("Japan")`). The United Kingdom (`{r} law_index("United Kingdom")`) and Australia (`{r} law_index("Australia")`) cover few.
 
 Australia's proposed regime and a bill would cover `{r} n_proposal` of the 16, so on paper the gap can close quickly.
-
-[Hover over a cell for its legal basis and the reason for its score.]{.note}
 :::
 
-### Column {width="68%"}
+### Column {width="70%"}
 
+::: {.card .figure}
 ```{r}
 interactive(fig_law, 10, 6.4)
 ```
 
+::: {.hint}
+[Hover]{.tag} over a cell for its legal basis and the reason for its score.
+:::
+:::
+
 ## Row
 
-### Column {width="32%"}
+### Column {width="30%"}
 
 ::: {.card .story}
-[Step 2 · Market]{#market .step}
+[[2]{.step-num} Market]{#market .step}
 
 [Did the market follow the law?]{.question}
 
@@ -430,38 +569,40 @@ interactive(fig_law, 10, 6.4)
 **About halfway.** The index's market layer scores what can be observed: whether a choice screen is shown, whether rival app stores operate, whether a default can be changed.
 
 In all three EU markets the market index rose from between 0.11 and 0.28 to about 0.5: half of what the law requires.
-
-[Hover over a point for its value.]{.note}
 :::
 
-### Column {width="68%"}
+### Column {width="70%"}
 
+::: {.card .figure}
 ```{r}
 interactive(fig_slope, 10, 5.6)
 ```
 
-## Row
-
-### Column {width="32%"}
-
-::: {.card .story}
-[Each indicator.]{.subhead} Gray circles are December 2023, blue dots July 2026. Most indicators moved from none to partial; only service removal on the App Store reached full.
-
-[Hover over a dot for the evidence behind it.]{.note}
+::: {.hint}
+[Hover]{.tag} over a point for its value.
+:::
 :::
 
-### Column {width="68%"}
+::: {.card .figure}
+::: {.lead-in}
+[Each indicator.]{.subhead} Gray circles are December 2023, blue dots July 2026. Most indicators moved from none to partial; only service removal on the App Store reached full.
+:::
 
 ```{r}
 interactive(fig_market, 10, 7)
 ```
 
+::: {.hint}
+[Hover]{.tag} over a dot for the evidence behind it.
+:::
+:::
+
 ## Row
 
-### Column {width="32%"}
+### Column {width="30%"}
 
 ::: {.card .story}
-[Step 3 · Users]{#users .step}
+[[3]{.step-num} Users]{#users .step}
 
 [Did people switch browsers and search engines?]{.question}
 
@@ -469,54 +610,53 @@ interactive(fig_market, 10, 7)
 
 **Little more inside the EU than outside it.** From March 2024 Apple had to show iPhone users in the EU a browser choice screen, and Google a search-engine choice screen on Android and in Chrome. If the screens moved people, Safari and Google should have fallen more inside the EU.
 
-Safari fell `{r} change_of("EU27")` ratio points in the EU and `{r} change_of("AU")` in Australia, which has no screen. The median EU country fell `{r} median_change("EU member state")` points and the median other European country `{r} median_change("Rest of Europe")`: a gap of `{r} median_gap` points, small next to the fall itself.
-
-Countries started from about the same level (on average `{r} start_of("EU member state")` in the EU and `{r} start_of("Rest of Europe")` elsewhere in Europe), and a country's starting level does not predict how far it fell (correlation `{r} start_cor`).
-
-[Hover over a country for its level before and after.]{.note}
-
+::: {.mini-figure}
 [Outside Europe, for comparison]{.subhead}
 
 ```{r}
-div(class = "outside-bars", bars)  # inside a tag the widget keeps its own height (210 px)
+div(class = "outside-bars", bars)  # inside a tag the widget keeps its own height
 ```
 
-[*Japan has had its own choice screen since December 2025.]{.note}
+[*Japan has had its own choice screen since December 2025. [Click]{.tag} a bar to follow that country under "Did the fall last?".]{.note}
+:::
 :::
 
-### Column {width="68%"}
+### Column {width="70%"}
+
+::: {.card .figure}
+::: {.lead-in}
+[Inside Europe.]{.subhead} The median EU country fell `{r} median_change("EU member state")` points and the median other European country `{r} median_change("Rest of Europe")`: a gap of `{r} median_gap` points, small next to the fall itself. Countries started from about the same level (on average `{r} start_of("EU member state")` in the EU and `{r} start_of("Rest of Europe")` elsewhere in Europe), and a country's starting level does not predict how far it fell (correlation `{r} start_cor`).
+:::
 
 ```{r}
-interactive(fig_map, 10, 7)
+interactive(fig_map, 10, 7.3)
 ```
 
-## Row
-
-### Column {width="32%"}
-
-::: {.card .story}
-[Every European country.]{.subhead} Each small chart is one country's monthly line, placed roughly where the country is on the map. Blue lines are EU members, gray lines are not; they fall alike. The EU-27 average is in the top right.
-
-[Hover over a line for the country's averages.]{.note}
+::: {.hint}
+[Hover]{.tag} over a country for its level before and after.
+:::
 :::
 
-### Column {width="68%"}
+::: {.card .figure}
+::: {.lead-in}
+[Every European country.]{.subhead} Each small chart is one country's monthly line, placed roughly where the country is on the map. Blue lines are EU members, gray lines are not; they fall alike. The [EU-27]{.nb} average is in the top right.
+:::
 
 ```{r}
 interactive(fig_europe, 10, 7.6)
 ```
 
-## Row
-
-### Column {width="32%"}
-
-::: {.card .story}
-[Did the fall last?]{.subhead} Averages can mislead. Ireland, the EU's largest fall (`{r} change_of("IE")`), dropped from `{r} ireland[1]` in February 2024 to `{r} ireland[2]` in July 2024 and was back to `{r} ireland[3]` by October 2025.
-
-**Click a country on the map**, or pick one from the list, to see its monthly line and its averages next to the EU-27's. Clear resets.
+::: {.hint}
+[Hover]{.tag} over a line for the country's averages.
+:::
 :::
 
-### Column {width="68%"}
+::: {.card .figure}
+::: {.lead-in}
+[Did the fall last?]{.subhead} Averages can mislead. Ireland, the EU's largest fall (`{r} change_of("IE")`), dropped from `{r} ireland[1]` in February 2024 to `{r} ireland[2]` in July 2024 and was back to `{r} ireland[3]` by October 2025.
+
+[Click]{.tag} **a country on the map**, or pick one from the list, to see its monthly line and its averages next to the [EU-27's]{.nb}. Clear resets.
+:::
 
 ```{r}
 div(class = "explorer",
@@ -532,29 +672,28 @@ div(class = "explorer",
           p(id = "numbers", HTML(paste(eu_sentence, "Pick a country to compare."))))),
   selection_script)
 ```
-
-## Row
-
-### Column {width="32%"}
-
-::: {.card .story}
-[Search engines.]{.subhead} Google's share of search fell `{r} change_of("EU27", "google_change")` points in the EU and `{r} change_of("AU", "google_change")` in Australia. The EU sits in the middle of the countries outside it. Each small dot is one member state.
-
-[Hover over a dot for the country's shares before and after.]{.note}
 :::
 
-### Column {width="68%"}
+::: {.card .figure}
+::: {.lead-in}
+[Search engines.]{.subhead} Google's share of search fell `{r} change_of("EU27", "google_change")` points in the EU and `{r} change_of("AU", "google_change")` in Australia. The EU sits in the middle of the countries outside it. Each small dot is one member state.
+:::
 
 ```{r}
 interactive(fig_search, 10, 5.6)
 ```
 
+::: {.hint}
+[Hover]{.tag} over a dot for the country's shares before and after.
+:::
+:::
+
 ## Row
 
-### Column {width="32%"}
+### Column {width="30%"}
 
 ::: {.card .story}
-[Step 4 · Enforcement]{#enforcement .step}
+[[4]{.step-num} Enforcement]{#enforcement .step}
 
 [How fast did enforcement move?]{.question}
 
@@ -563,54 +702,54 @@ interactive(fig_search, 10, 5.6)
 **More than a year, and against three of seven gatekeepers.** The Commission opened proceedings against Alphabet, Apple and Meta on 25 March 2024. Apple's first final decisions came on 19 March 2025 and Meta's non-compliance decision on 23 April 2025. Alphabet reached preliminary findings in April 2026.
 
 Amazon, Booking, ByteDance and Microsoft have faced no formal proceedings.
-
-[Hover over a mark for the decisions behind it.]{.note}
 :::
 
-### Column {width="68%"}
+### Column {width="70%"}
 
+::: {.card .figure}
 ```{r}
 interactive(fig_stages, 10, 5)
 ```
 
-## Row
-
-### Column {width="32%"}
-
-::: {.card .story}
-[Every decision over time.]{.subhead} Proceedings opened 18 days after the obligations applied; the first final decisions (diamonds) came about a year later.
-
-[Hover over a mark for the decisions behind it.]{.note}
+::: {.hint}
+[Hover]{.tag} over a mark for the decisions behind it.
+:::
 :::
 
-### Column {width="68%"}
+::: {.card .figure}
+::: {.lead-in}
+[Every decision over time.]{.subhead} Proceedings opened 18 days after the obligations applied; the first final decisions (diamonds) came about a year later.
+:::
 
 ```{r}
 interactive(fig_timeline, 10, 6)
 ```
 
-## Row
-
-### Column {width="32%"}
-
-::: {.card .story}
-[The obligations at issue.]{.subhead} Interoperability (`{r} cases_for(13)` cases) and anti-steering (`{r} cases_for(7)`) drew the most formal proceedings.
-
-[Hover over a bar for the cases behind it.]{.note}
+::: {.hint}
+[Hover]{.tag} over a mark for the decisions behind it.
+:::
 :::
 
-### Column {width="68%"}
+::: {.card .figure}
+::: {.lead-in}
+[The obligations at issue.]{.subhead} Interoperability (`{r} cases_for(13)` cases) and anti-steering (`{r} cases_for(7)`) drew the most formal proceedings.
+:::
 
 ```{r}
 interactive(fig_bars, 10, 5.6)
 ```
 
+::: {.hint}
+[Hover]{.tag} over a bar for the cases behind it.
+:::
+:::
+
 ## Row
 
-### Column {width="32%"}
+### Column {width="30%"}
 
 ::: {.card .story}
-[Step 5 · Australia]{#australia .step}
+[[5]{.step-num} Australia]{#australia .step}
 
 [What can Treasury promise?]{.question}
 
@@ -621,22 +760,26 @@ interactive(fig_bars, 10, 5.6)
 1. **Legislate, but promise process, not market shares.** Choice screens and new terms can be required at once, but in the EU they moved markets only partly and users little more than elsewhere.
 2. **Plan the ACCC's work around the obligations that met resistance.** Interoperability (`{r} cases_for(13)` cases) and anti-steering (`{r} cases_for(7)`) needed the most formal proceedings, and both are in Australia's proposal. Expect a year or more before final decisions.
 3. **Measure from the start.** Record Australian browser and search shares and market conditions before the regime begins, with comparison countries chosen in advance.
-
-[Read across a row to see what a protection did in the EU next to where Australia stands.]{.note}
 :::
 
-### Column {width="68%"}
+### Column {width="70%"}
 
+::: {.card .figure}
 ```{r}
 interactive(fig_scorecard, 10, 7)
 ```
 
+::: {.hint}
+[Read]{.tag} across a row to see what a protection did in the EU next to where Australia stands. [Hover]{.tag} over a cell for the evidence behind it.
+:::
+:::
+
 ## Row
 
-::: {.card .story}
+::: {.card .story .section-head}
 [Data and methods]{#data .step}
 
-Where the numbers come from, how they are built, and what they cannot show.
+[Where the numbers come from, how they are built, and what they cannot show.]{.question}
 :::
 
 ## Row
