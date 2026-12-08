@@ -16,7 +16,6 @@ format:
           /* Plain look in the theme's colours: white bar, square cards, no shadows */
           .navbar { background-color: #FFFFFF !important; border-bottom: 1px solid #E3E7EA; }
           .navbar .navbar-title, .navbar .nav-link { color: #1F2A33 !important; }
-          .navbar .nav-link.active { font-weight: 700; background: none !important; border-bottom: 2px solid #1660A8; }
           .card { border-radius: 0; box-shadow: none; border-color: #E3E7EA; }
           .card-header { background: #FFFFFF; font-weight: 700; color: #1F2A33; }
           .lead-text { font-size: 1.02rem; line-height: 1.5; max-width: 980px; }
@@ -31,52 +30,63 @@ format:
           .controls select { flex: 1 1 auto !important; min-width: 0; }
           .controls button { flex: 0 0 auto !important; }
           .controls, .note, .legend, #numbers, .explorer .html-widget { flex: 0 0 auto !important; }
-          .explorer { overflow-y: auto; }
           .girafe.html-widget { width: 100% !important; }
           .girafe_container_std { width: 100%; height: 100%; }
-          .collapse-toggle { display: none !important; }
-          .nav-tabs .nav-link { color: #4F5B66; }
-          .nav-tabs .nav-link.active { color: #1F2A33; font-weight: 700; }
-          .sidebar { font-size: 0.95rem; line-height: 1.5; background: #FFFFFF !important; border-right: 1px solid #E3E7EA; }
           code { color: #1F2A33; background: #F2F4F5; }
           #numbers { font-size: 0.9rem; margin: 6px 0 0; }
           svg text { font-family: "Helvetica Neue", Arial, "Liberation Sans", sans-serif !important; }
           .explorer-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; }
-          /* The menu button (phones) is drawn for a dark bar; draw it in ink on the white bar */
-          #quarto-dashboard-header .navbar-toggler { border-color: #CDD3D8; }
-          #quarto-dashboard-header .navbar-toggler-icon { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='%231F2A33' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") !important; }
-          /* Narrow screens (tablets, phones, half-width windows): each page's sidebar sits above its
-             charts instead of beside them and stays open, because it holds the page's takeaway;
-             everything is as tall as its content, as Quarto already does on phones */
+          /* The story runs down the page: in each row the text is on the left and its chart on the
+             right. A blue rule and a label mark the start of each of the five steps. */
+          .story { border: none; background: transparent; }
+          .story > .card-body { font-size: 0.95rem; line-height: 1.5; padding: 4px 24px 4px 2px; }
+          .story p { margin-bottom: 0.6rem; }
+          .step { display: block; border-top: 3px solid #1660A8; padding-top: 8px; margin-bottom: 4px;
+            color: #1660A8; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em;
+            text-transform: uppercase; scroll-margin-top: 72px; }
+          .subhead { font-weight: 700; }
+          .anchor { display: block; scroll-margin-top: 72px; }
+          /* Quarto makes every row as tall as the tallest one; here each row is as tall as its
+             content, and each chart takes its height from its width (no bands above and below) */
+          .quarto-dashboard-content .bslib-grid { grid-template-rows: none !important; grid-auto-rows: auto !important; }
+          .girafe.html-widget, .girafe_container_std { height: auto !important; }
+          .girafe_container_std svg { width: 100% !important; height: auto !important; }
+          /* Each step: a question, one number that answers it, then the evidence */
+          .question { display: block; font-size: 1.22rem; font-weight: 700; line-height: 1.3; margin-bottom: 8px; }
+          .bignum { display: block; font-size: 2.2rem; font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; }
+          .bigcap { display: block; color: #4F5B66; font-size: 0.85rem; line-height: 1.35; margin: 2px 0 12px; }
+          /* The story line across the top: five linked steps */
+          .storyline > p { display: flex; align-items: stretch; gap: 6px; margin: 14px 0 10px; }
+          .storyline a.sl-box { flex: 1 1 0; display: block; border: 1px solid #CDD3D8; border-top: 3px solid #1660A8;
+            padding: 8px 10px; color: #1F2A33; text-decoration: none; line-height: 1.3; }
+          .storyline a.sl-box:hover { background: #F2F4F5; }
+          .sl-step { display: block; color: #1660A8; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+          .sl-q { display: block; color: #4F5B66; font-size: 0.82rem; margin: 2px 0; }
+          .sl-a { display: block; font-weight: 700; font-size: 0.95rem; }
+          .sl-arrow { flex: 0 0 auto; align-self: center; color: #87929C; font-size: 1.1rem; }
+          /* Narrow screens (tablets, phones, half-width windows): each row's text above its chart */
           @media (max-width: 991.98px) {
-            .quarto-dashboard .bslib-grid { grid-template-rows: minmax(1em, max-content) !important; }
-            .quarto-dashboard .dashboard-sidebar-container,
-            .quarto-dashboard .bslib-sidebar-layout,
-            .quarto-dashboard .bslib-sidebar-layout > .main { height: auto !important; }
-            .quarto-dashboard .bslib-sidebar-layout[data-bslib-sidebar-open="desktop"] {
-              --bslib-sidebar-js-init-collapsed: false; display: flex !important; flex-direction: column; }
-            .quarto-dashboard .bslib-sidebar-layout > .sidebar,
-            .quarto-dashboard .bslib-sidebar-layout > .sidebar[hidden] {
-              display: block !important; order: -1; flex: 0 0 auto !important; width: 100% !important;
-              height: auto !important; max-height: none !important; visibility: visible !important; transform: none !important;
-              border-right: none !important; border-bottom: 1px solid #E3E7EA !important; }
-            .quarto-dashboard .bslib-sidebar-layout > .main {
-              flex: 0 0 auto !important; opacity: 1 !important; padding-left: var(--bslib-sidebar-padding, 1rem) !important; }
-          }
-          /* When the page links do not fit beside the title, they move to their own row */
-          @media (min-width: 768px) {
-            .navbar .navbar-container { flex-wrap: wrap !important; }
-            .navbar .navbar-nav { flex-wrap: wrap; }
-            .navbar .nav-link { white-space: nowrap; }
-          }
-          @media (min-width: 768px) and (max-width: 991.98px) {
-            .navbar .nav-link { padding-left: 0.5rem !important; padding-right: 0.5rem !important; }
+            .quarto-dashboard .bslib-grid { grid-template-columns: 1fr !important; }
+            .story > .card-body { padding-right: 2px; }
+            .storyline > p { flex-direction: column; }
+            .storyline a.sl-box { flex: 0 0 auto; }
+            .sl-arrow { transform: rotate(90deg); }
           }
           /* Phones: the explorer's map and line chart one above the other */
           @media (max-width: 767.98px) {
             .explorer-grid { grid-template-columns: 1fr; }
           }
         </style>
+    include-after-body:
+      text: |
+        <script>
+          // Links to a step, such as #users (once the name of a page), scroll there after the charts have drawn
+          window.addEventListener("load", function () {
+            var id = decodeURIComponent(window.location.hash.slice(1));
+            var target = id && document.getElementById(id);
+            if (target) setTimeout(function () { target.scrollIntoView(); }, 300);
+          });
+        </script>
 execute:
   echo: false
   warning: false
@@ -98,7 +108,7 @@ library(plotly)
 library(crosstalk)
 library(htmltools)
 source("R/theme_project.R")
-source("R/02_figures.R")  # the eleven ggplot figures and the processed tables
+source("R/02_figures.R")  # the ten ggplot figures and the processed tables
 sf_use_s2(FALSE)
 
 # ggiraph: hover highlights the row or country, tooltips in the theme's colours
@@ -117,9 +127,13 @@ interactive <- function(plot, width, height) {
 change_of <- function(code, column = "change") {
   country_change %>% filter(iso2 == code) %>% pull(all_of(column)) %>% abs() %>% sprintf("%.1f", .)
 }
-eu_changes <- country_change %>% filter(group == "EU member state") %>% pull(change)
-n_like_eu <- country_change %>% filter(group == "Rest of Europe", change < max(eu_changes)) %>% nrow()
-n_rest <- country_change %>% filter(group == "Rest of Europe") %>% nrow()
+# EU member states against the 18 other European countries: median fall and starting level
+median_of <- function(g) country_change %>% filter(group == g) %>% pull(change) %>% median()
+median_change <- function(g) sprintf("%.1f", abs(median_of(g)))
+median_gap <- sprintf("%.1f", as.numeric(median_change("EU member state")) - as.numeric(median_change("Rest of Europe")))
+start_of <- function(g) country_change %>% filter(group == g) %>% pull(ratio_before) %>% mean() %>% round()
+in_europe <- country_change %>% filter(group %in% c("EU member state", "Rest of Europe"))
+start_cor <- sub("-", "−", sprintf("%.2f", cor(in_europe$ratio_before, in_europe$change)))
 law_index <- function(place_name) {
   index_scores %>% filter(layer == "de_jure", level == "jurisdiction", place == place_name) %>% pull(index) %>% two()
 }
@@ -136,7 +150,8 @@ ireland <- country_month %>%
 #| include: false
 
 # The linked map, bars and lines from Exercise 4. All three key their data by country name in
-# one crosstalk group, "Country", so a click in one selects the country in all of them.
+# one crosstalk group, "Country", so a click in one selects the country in all of them. The map
+# and lines form the explorer; the bars sit beside the big map, for comparison outside Europe.
 eu27 <- country_change %>% filter(group == "EU member state") %>% pull(iso2)
 outside_europe <- c("AU", "US", "JP", "KR", "CA")
 font_px <- list(family = "Helvetica Neue, Arial, Liberation Sans, sans-serif",
@@ -304,106 +319,154 @@ map_legend <- div(
   span(span(class = "swatch eu"), "EU member state"))
 ```
 
-# Summary {#summary}
-
 ## Row
 
 ::: {.card title="What the EU's Digital Markets Act changed, and what Australia can expect"}
 ::: {.lead-text}
 Australia's Treasury proposed a Digital Competition Regime in December 2024, to be run by the Australian Competition and Consumer Commission (ACCC). It is not yet law. Treasury has to decide which obligations to legislate first and what results it can promise ministers. The EU's Digital Markets Act (DMA) has imposed similar obligations on seven large platforms since 7 March 2024, so its first two and a half years are the best evidence available.
 
-**The answer:** the DMA changed EU law at once and market conditions about halfway, but people's choice of browser and search engine moved no more inside the EU than outside it, and formal enforcement took more than a year. Australia should legislate, but promise process, not market shares.
+**The answer:** the DMA changed EU law at once and market conditions about halfway, but people's choice of browser and search engine moved little more inside the EU than outside it, and formal enforcement took more than a year. Australia should legislate, but promise process, not market shares.
 
-1. [**The law changed at once.**](#law) All 16 protections the Contestability Index measures are now full in EU law. Australia has partial cover for 2 (legal index `{r} law_index("Australia")`), and its proposals would cover `{r} n_proposal`.
-2. [**The market moved about halfway.**](#market) In three EU markets the market index rose from between 0.11 and 0.28 to about 0.5.
-3. [**Users did not move more in the EU.**](#users) Safari's share of iPhone browsing fell `{r} change_of("EU27")` points in the EU and `{r} change_of("AU")` in Australia, which has no choice screen; `{r} n_like_eu` of the `{r} n_rest` other European countries fell more than the smallest EU fall. Google's share of search fell `{r} change_of("EU27", "google_change")` points in the EU and `{r} change_of("AU", "google_change")` in Australia.
-4. [**Enforcement took more than a year.**](#enforcement) The first final decisions, for Apple and Meta, came 12 to 13 months after the obligations applied; four gatekeepers have faced no formal proceedings.
-5. [**For Australia.**](#australia) Legislate, but promise visible steps such as choice screens and new terms rather than shifts in market share; plan the ACCC's work around interoperability and anti-steering; and start measuring now.
+::: {.storyline}
+[[1 · Law]{.sl-step}[Did the law change?]{.sl-q}[Yes, at once: all 16 protections]{.sl-a}](#law){.sl-box} [→]{.sl-arrow} [[2 · Market]{.sl-step}[Did the market follow?]{.sl-q}[About halfway: 0.5 against 1.00]{.sl-a}](#market){.sl-box} [→]{.sl-arrow} [[3 · Users]{.sl-step}[Did people switch?]{.sl-q}[Little more than elsewhere: `{r} change_of("EU27")` against `{r} change_of("AU")` in Australia]{.sl-a}](#users){.sl-box} [→]{.sl-arrow} [[4 · Enforcement]{.sl-step}[How fast was enforcement?]{.sl-q}[Slow: 12 to 13 months to the first final decisions]{.sl-a}](#enforcement){.sl-box} [→]{.sl-arrow} [[5 · Australia]{.sl-step}[What can Treasury promise?]{.sl-q}[Process, not market shares]{.sl-a}](#australia){.sl-box}
+:::
 
-[Pages follow the story from left to right. Hover over any chart for details; on the users page, click a country to follow it. Sources and methods are on the last page.]{.note}
+[Scroll down, or click a step: each one asks a question, answers it and shows the evidence. Hover over any chart for details; in step 3, **click a country** to follow it. [Sources and methods](#data) are at the end.]{.note}
 :::
 :::
 
-# 1 · Law {#law}
+## Row
 
-## {.sidebar width="330px"}
+### Column {width="32%"}
 
-**The DMA put every protection into EU law at once.**
+::: {.card .story}
+[Step 1 · Law]{#law .step}
 
-Before its obligations applied, EU law fully covered only 1 of the 16 protections in search and 2 in app stores. By mid-2026 the EU and Germany cover all of them. Japan, whose smartphone act took full effect in December 2025, covers most (`{r} law_index("Japan")`). The United Kingdom (`{r} law_index("United Kingdom")`) and Australia (`{r} law_index("Australia")`) cover few.
+[Did the law change?]{.question}
+
+[16 of 16]{.bignum} [protections the Contestability Index measures are now full in EU law]{.bigcap}
+
+**Yes, at once.** Before its obligations applied, EU law fully covered only 1 of the 16 protections in search and 2 in app stores. By mid-2026 the EU and Germany cover all of them. Japan, whose smartphone act took full effect in December 2025, covers most (`{r} law_index("Japan")`). The United Kingdom (`{r} law_index("United Kingdom")`) and Australia (`{r} law_index("Australia")`) cover few.
 
 Australia's proposed regime and a bill would cover `{r} n_proposal` of the 16, so on paper the gap can close quickly.
 
 [Hover over a cell for its legal basis and the reason for its score.]{.note}
+:::
 
-## Row
+### Column {width="68%"}
 
 ```{r}
 interactive(fig_law, 10, 6.4)
 ```
 
-# 2 · Market {#market}
+## Row
 
-## {.sidebar width="330px"}
+### Column {width="32%"}
 
-**The market moved about halfway.**
+::: {.card .story}
+[Step 2 · Market]{#market .step}
 
-The index's market layer scores what can be observed: whether a choice screen is shown, whether rival app stores operate, whether a default can be changed.
+[Did the market follow the law?]{.question}
 
-In all three EU markets it rose to about half of what the law requires. Most indicators moved from none to partial; only service removal on the App Store reached full.
+[≈ 0.5]{.bignum} [the market index in three EU markets (0.48 to 0.53), where the legal index is 1.00]{.bigcap}
 
-[Two views: the index of each market against the law, and each indicator. Hover over a dot for the evidence behind it.]{.note}
+**About halfway.** The index's market layer scores what can be observed: whether a choice screen is shown, whether rival app stores operate, whether a default can be changed.
 
-## Row {.tabset}
+In all three EU markets the market index rose from between 0.11 and 0.28 to about 0.5: half of what the law requires.
+
+[Hover over a point for its value.]{.note}
+:::
+
+### Column {width="68%"}
 
 ```{r}
-#| title: "Law against market"
 interactive(fig_slope, 10, 5.6)
 ```
 
+## Row
+
+### Column {width="32%"}
+
+::: {.card .story}
+[Each indicator.]{.subhead} Gray circles are December 2023, blue dots July 2026. Most indicators moved from none to partial; only service removal on the App Store reached full.
+
+[Hover over a dot for the evidence behind it.]{.note}
+:::
+
+### Column {width="68%"}
+
 ```{r}
-#| title: "Each indicator"
 interactive(fig_market, 10, 7)
 ```
 
-# 3 · Users {#users}
+## Row
 
-## {.sidebar width="330px"}
+### Column {width="32%"}
 
-**People's choices moved no more inside the EU than outside it.**
+::: {.card .story}
+[Step 3 · Users]{#users .step}
 
-From March 2024 Apple had to show iPhone users in the EU a browser choice screen, and Google a search-engine choice screen on Android and in Chrome. If the screens moved people, Safari and Google should have fallen more inside the EU.
+[Did people switch browsers and search engines?]{.question}
 
-Safari fell `{r} change_of("EU27")` ratio points in the EU and `{r} change_of("AU")` in Australia, which has no screen. `{r} n_like_eu` of the `{r} n_rest` other European countries fell more than the smallest EU fall. Google's share of search fell `{r} change_of("EU27", "google_change")` points in the EU and `{r} change_of("AU", "google_change")` in Australia.
+[`{r} change_of("EU27")` vs `{r} change_of("AU")`]{.bignum} [points the Safari ratio fell in the EU and in Australia, which has no choice screen]{.bigcap}
 
-Averages can mislead: Ireland, the EU's largest fall (`{r} change_of("IE")`), dropped from `{r} ireland[1]` in February 2024 to `{r} ireland[2]` in July 2024 and was back to `{r} ireland[3]` by October 2025.
+**Little more inside the EU than outside it.** From March 2024 Apple had to show iPhone users in the EU a browser choice screen, and Google a search-engine choice screen on Android and in Chrome. If the screens moved people, Safari and Google should have fallen more inside the EU.
 
-[Four views: the map, every European country's line, a country explorer and the search engines.]{.note}
+Safari fell `{r} change_of("EU27")` ratio points in the EU and `{r} change_of("AU")` in Australia, which has no screen. The median EU country fell `{r} median_change("EU member state")` points and the median other European country `{r} median_change("Rest of Europe")`: a gap of `{r} median_gap` points, small next to the fall itself.
 
-## Row {.tabset}
+Countries started from about the same level (on average `{r} start_of("EU member state")` in the EU and `{r} start_of("Rest of Europe")` elsewhere in Europe), and a country's starting level does not predict how far it fell (correlation `{r} start_cor`).
+
+[Hover over a country for its level before and after.]{.note}
+
+[Outside Europe, for comparison]{.subhead}
 
 ```{r}
-#| title: "Map"
+div(class = "outside-bars", bars)  # inside a tag the widget keeps its own height (210 px)
+```
+
+[*Japan has had its own choice screen since December 2025.]{.note}
+:::
+
+### Column {width="68%"}
+
+```{r}
 interactive(fig_map, 10, 7)
 ```
 
+## Row
+
+### Column {width="32%"}
+
+::: {.card .story}
+[Every European country.]{.subhead} Each small chart is one country's monthly line, placed roughly where the country is on the map. Blue lines are EU members, gray lines are not; they fall alike. The EU-27 average is in the top right.
+
+[Hover over a line for the country's averages.]{.note}
+:::
+
+### Column {width="68%"}
+
 ```{r}
-#| title: "Every European country"
 interactive(fig_europe, 10, 7.6)
 ```
 
+## Row
+
+### Column {width="32%"}
+
+::: {.card .story}
+[Did the fall last?]{.subhead} Averages can mislead. Ireland, the EU's largest fall (`{r} change_of("IE")`), dropped from `{r} ireland[1]` in February 2024 to `{r} ireland[2]` in July 2024 and was back to `{r} ireland[3]` by October 2025.
+
+**Click a country on the map**, or pick one from the list, to see its monthly line and its averages next to the EU-27's. Clear resets.
+:::
+
+### Column {width="68%"}
+
 ```{r}
-#| title: "Explore a country"
 div(class = "explorer",
-  p(class = "note", "Hover for numbers. Click a country, or pick one from the list, to see its monthly line",
-    "and its averages next to the EU-27's. Clear resets."),
   div(class = "explorer-grid",
       div(h6("How much did the ratio change?"),
           p(class = "note", "Average of Apr 2024 to Aug 2026 minus Jan 2022 to Feb 2024, in ratio points."),
-          map, map_legend,
-          h6(style = "margin-top: 16px;", "Outside Europe, for comparison"),
-          bars,
-          p(class = "note", "*Japan has had its own choice screen since December 2025.")),
+          map, map_legend),
       div(h6("Did the fall last?"),
           p(class = "note", "100 × Safari's share ÷ iOS's share of mobile page views. Blue: EU-27.",
             "Gray: every other country. Dotted: averages before and after."),
@@ -413,59 +476,111 @@ div(class = "explorer",
   selection_script)
 ```
 
+## Row
+
+### Column {width="32%"}
+
+::: {.card .story}
+[Search engines.]{.subhead} Google's share of search fell `{r} change_of("EU27", "google_change")` points in the EU and `{r} change_of("AU", "google_change")` in Australia. The EU sits in the middle of the countries outside it. Each small dot is one member state.
+
+[Hover over a dot for the country's shares before and after.]{.note}
+:::
+
+### Column {width="68%"}
+
 ```{r}
-#| title: "Search engines"
 interactive(fig_search, 10, 5.6)
 ```
 
-# 4 · Enforcement {#enforcement}
+## Row
 
-## {.sidebar width="330px"}
+### Column {width="32%"}
 
-**Enforcement took more than a year and reached three of seven gatekeepers.**
+::: {.card .story}
+[Step 4 · Enforcement]{#enforcement .step}
 
-The Commission opened proceedings against Alphabet, Apple and Meta on 25 March 2024. Apple's first final decisions came on 19 March 2025 and Meta's non-compliance decision on 23 April 2025. Alphabet reached preliminary findings in April 2026.
+[How fast did enforcement move?]{.question}
+
+[12–13 months]{.bignum} [from the obligations applying to the first final decisions]{.bigcap}
+
+**More than a year, and against three of seven gatekeepers.** The Commission opened proceedings against Alphabet, Apple and Meta on 25 March 2024. Apple's first final decisions came on 19 March 2025 and Meta's non-compliance decision on 23 April 2025. Alphabet reached preliminary findings in April 2026.
 
 Amazon, Booking, ByteDance and Microsoft have faced no formal proceedings.
 
-[Three views: how far each gatekeeper got, every decision over time, and the obligations at issue. Hover over a mark for the decisions behind it.]{.note}
+[Hover over a mark for the decisions behind it.]{.note}
+:::
 
-## Row {.tabset}
+### Column {width="68%"}
 
 ```{r}
-#| title: "How far each gatekeeper got"
 interactive(fig_stages, 10, 5)
 ```
 
+## Row
+
+### Column {width="32%"}
+
+::: {.card .story}
+[Every decision over time.]{.subhead} Proceedings opened 18 days after the obligations applied; the first final decisions (diamonds) came about a year later.
+
+[Hover over a mark for the decisions behind it.]{.note}
+:::
+
+### Column {width="68%"}
+
 ```{r}
-#| title: "Every decision"
 interactive(fig_timeline, 10, 6)
 ```
 
+## Row
+
+### Column {width="32%"}
+
+::: {.card .story}
+[The obligations at issue.]{.subhead} Interoperability (`{r} cases_for(13)` cases) and anti-steering (`{r} cases_for(7)`) drew the most formal proceedings.
+
+[Hover over a bar for the cases behind it.]{.note}
+:::
+
+### Column {width="68%"}
+
 ```{r}
-#| title: "Obligations at issue"
 interactive(fig_bars, 10, 5.6)
 ```
 
-# 5 · Australia {#australia}
+## Row
 
-## {.sidebar width="330px"}
+### Column {width="32%"}
 
-**What Treasury can promise.**
+::: {.card .story}
+[Step 5 · Australia]{#australia .step}
 
-1. **Legislate, but promise process, not market shares.** Choice screens and new terms can be required at once, but in the EU they moved markets only partly and users no more than elsewhere.
+[What can Treasury promise?]{.question}
+
+[`{r} n_proposal` of 16]{.bignum} [protections Australia's proposed regime and a bill would cover]{.bigcap}
+
+**Process, not market shares.**
+
+1. **Legislate, but promise process, not market shares.** Choice screens and new terms can be required at once, but in the EU they moved markets only partly and users little more than elsewhere.
 2. **Plan the ACCC's work around the obligations that met resistance.** Interoperability (`{r} cases_for(13)` cases) and anti-steering (`{r} cases_for(7)`) needed the most formal proceedings, and both are in Australia's proposal. Expect a year or more before final decisions.
 3. **Measure from the start.** Record Australian browser and search shares and market conditions before the regime begins, with comparison countries chosen in advance.
 
 [Read across a row to see what a protection did in the EU next to where Australia stands.]{.note}
+:::
 
-## Row
+### Column {width="68%"}
 
 ```{r}
 interactive(fig_scorecard, 10, 7)
 ```
 
-# Data and methods {#data}
+## Row
+
+::: {.card .story}
+[Data and methods]{#data .step}
+
+Where the numbers come from, how they are built, and what they cannot show.
+:::
 
 ## Row
 
@@ -481,7 +596,7 @@ interactive(fig_scorecard, 10, 7)
 - **Safari ratio:** 100 × Safari's share ÷ iOS's share of mobile page views. Safari runs only on Apple devices, so this is roughly Safari's share of iPhone browsing. Before = January 2022 to February 2024, after = April 2024 to August 2026; March 2024 is left out.
 - **EU-27:** member states weighted by population × the share of people aged 16–74 who use the internet. 2026 uses the 2025 weights.
 - **Index:** each score is 0, 0.5 or 1; a legal score is the lowest of existence, scope and enforceability. The index is the mean of four dimensions, each the mean of its scored items.
-- **Limits:** Statcounter counts page views on sites that use its tracker, not people. The comparisons are descriptive and cannot isolate the choice screens' effect. The register lists only formal decisions, not negotiations.
+- **Limits:** Statcounter counts page views on sites that use its tracker, not people, and publishes no margins of error. The comparisons are descriptive and cannot isolate the choice screens' effect. The register lists only formal decisions, not negotiations.
 :::
 
 ## Row

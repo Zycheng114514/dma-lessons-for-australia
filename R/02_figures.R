@@ -195,24 +195,26 @@ search <- country_change %>%
   filter(!is.na(google_change)) %>%
   mutate(group = if_else(group == "Outside Europe" | iso2 %in% c("CH", "NO", "GB"), "Outside the EU", "In the EU"),
          row = case_when(iso2 == "EU27" ~ "EU-27, weighted average",
-                         group == "In the EU" ~ "Member states",
+                         group == "In the EU" ~ "Each member state",
                          TRUE ~ outside_names[iso2]),
          row = fct_reorder(row, google_change, .desc = TRUE),
-         row = fct_relevel(row, "Member states", "EU-27, weighted average", after = Inf),
+         row = fct_relevel(row, "Each member state", "EU-27, weighted average", after = Inf),
          role = if_else(group == "In the EU", "focus", "context"),
-         label = if_else(row == "Member states", NA, sprintf("%.1f", google_change)),
+         label = if_else(row == "Each member state", NA, sprintf("%.1f", google_change)),
          tooltip = sprintf("<b>%s</b><br>Google's share before: %.1f%%<br>after: %.1f%%<br>Change: %.1f points",
                            name, google_before, google_after, google_change))
 search_ends <- search %>%
-  filter(row == "Member states") %>%
+  filter(row == "Each member state") %>%
   slice(which.min(google_change), which.max(google_change)) %>%
   mutate(label = sprintf("%s %.1f", name, google_change))
 
 fig_search <- ggplot(search, aes(google_change, row)) +
   geom_vline(xintercept = 0, colour = col[["context"]], linewidth = 0.4) +
-  geom_point_interactive(data = filter(search, row == "Member states"),
-                         aes(tooltip = tooltip, data_id = iso2), shape = "|", size = 5, colour = col[["focus"]]) +
-  geom_point_interactive(data = filter(search, row != "Member states"),
+  # one dot per member state, spread up and down a little so that close values stay visible
+  geom_point_interactive(data = filter(search, row == "Each member state"),
+                         aes(tooltip = tooltip, data_id = iso2), size = 2.3, alpha = 0.6, colour = col[["focus"]],
+                         position = position_jitter(width = 0, height = 0.2, seed = 1)) +
+  geom_point_interactive(data = filter(search, row != "Each member state"),
                          aes(colour = role, tooltip = tooltip, data_id = iso2), size = 3.2) +
   geom_text(aes(label = label, colour = role), nudge_y = 0.38, size = pt_to_mm(project_type$label),
             fontface = "bold", na.rm = TRUE, family = font) +
@@ -223,7 +225,7 @@ fig_search <- ggplot(search, aes(google_change, row)) +
   scale_x_continuous(limits = c(-20, 0.5), breaks = seq(-20, 0, 5)) +
   labs(title = "Google's share of search fell no more in the EU than outside it",
        subtitle = paste0("Change in Google's share of search page views (all devices), Jan 2022 to Feb 2024 vs Apr 2024 to Aug 2026, ",
-                         "percentage points.\nEach tick is one EU member state."),
+                         "percentage points.\nEach small dot is one EU member state."),
        x = "Change in percentage points", y = NULL,
        caption = paste("From March 2024 the DMA required a search-engine choice screen on Android and in Chrome.",
                        "Source: Statcounter Global Stats; Eurostat.", project_notes[["eu_weights"]], sep = "\n")) +

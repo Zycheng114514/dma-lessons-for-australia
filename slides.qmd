@@ -61,15 +61,15 @@ Australia's Treasury proposed a Digital Competition Regime in December 2024, to 
 
 The EU's Digital Markets Act (DMA) has imposed similar obligations on seven large platforms since 7 March 2024. Did they change what people use, or only what the law says?
 
-**My claim:** the DMA changed EU law at once and market conditions about halfway, but people's choice of browser and search engine moved no more in the EU than outside it. Australia should legislate, but promise process, not market shares.
+**My claim:** the DMA changed EU law at once and market conditions about halfway, but people's choice of browser and search engine moved little more in the EU than outside it. Australia should legislate, but promise process, not market shares.
 
 ## How the evidence builds
 
-1. **The law changed at once:** all 16 protections are now full in EU law; Australia has 2, partly.
-2. **The market moved about halfway:** the index's market scores rose to about 0.5 of 1.
-3. **Users moved no more in the EU:** Safari fell `{r} change_of("EU27")` points in the EU and `{r} change_of("AU")` in Australia.
-4. **Enforcement took more than a year:** the first final decisions came 12 to 13 months in.
-5. **For Australia:** what to legislate, and what to promise.
+1. **Did the law change?** Yes, at once: all 16 protections are now full in EU law; Australia has 2, partly.
+2. **Did the market follow?** About halfway: the market index rose to about 0.5 of 1.
+3. **Did people switch?** Little more than elsewhere: Safari fell `{r} change_of("EU27")` points in the EU and `{r} change_of("AU")` in Australia.
+4. **How fast was enforcement?** Slow: the first final decisions came 12 to 13 months in.
+5. **What can Treasury promise?** Process, not market shares.
 
 Live dashboard: **[zycheng114514.github.io/dma-lessons-for-australia](https://zycheng114514.github.io/dma-lessons-for-australia/)**
 
