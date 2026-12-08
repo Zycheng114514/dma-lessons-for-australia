@@ -16,9 +16,11 @@ format:
           /* Plain look in the theme's colours: white bar, square cards, no shadows */
           .navbar { background-color: #FFFFFF !important; border-bottom: 1px solid #E3E7EA; }
           .navbar .navbar-title, .navbar .nav-link { color: #1F2A33 !important; }
-          .card { border-radius: 0; box-shadow: none; border-color: #E3E7EA; }
-          .card-header { background: #FFFFFF; font-weight: 700; color: #1F2A33; }
-          .lead-text { font-size: 1.02rem; line-height: 1.5; max-width: 980px; }
+          body { background-color: #F2F4F5; }
+          .quarto-dashboard .page-layout-custom { background: transparent; }
+          .card { border-radius: 0; box-shadow: none; border-color: transparent; }
+          .card-header { background: #FFFFFF; font-weight: 700; color: #1F2A33; border-bottom: 1px solid #E3E7EA; }
+          .lead-text { font-size: 1.06rem; line-height: 1.55; max-width: 880px; }
           .lead-text p { margin-bottom: 0.6rem; }
           .note { color: #4F5B66; font-size: 0.82rem; line-height: 1.4; margin: 2px 0 6px; }
           .legend { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 0.78rem; margin: 6px 0 0; }
@@ -39,7 +41,7 @@ format:
           /* The story runs down the page: in each row the text is on the left and its chart on the
              right. A blue rule and a label mark the start of each of the five steps. */
           .story { border: none; background: transparent; }
-          .story > .card-body { font-size: 0.95rem; line-height: 1.5; padding: 4px 24px 4px 2px; }
+          .story > .card-body { font-size: 1rem; line-height: 1.6; padding: 2px 28px 4px 2px; }
           .story p { margin-bottom: 0.6rem; }
           .step { display: block; border-top: 3px solid #1660A8; padding-top: 8px; margin-bottom: 4px;
             color: #1660A8; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em;
@@ -52,20 +54,41 @@ format:
           .girafe.html-widget, .girafe_container_std { height: auto !important; }
           .girafe_container_std svg { width: 100% !important; height: auto !important; }
           /* Each step: a question, one number that answers it, then the evidence */
-          .question { display: block; font-size: 1.22rem; font-weight: 700; line-height: 1.3; margin-bottom: 8px; }
-          .bignum { display: block; font-size: 2.2rem; font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; }
+          .question { display: block; font-size: 1.35rem; font-weight: 700; line-height: 1.25; margin-bottom: 10px; }
+          .bignum { display: block; font-size: 3rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; margin-top: 4px; }
           .bigcap { display: block; color: #4F5B66; font-size: 0.85rem; line-height: 1.35; margin: 2px 0 12px; }
           /* The story line across the top: five linked steps */
-          .storyline > p { display: flex; align-items: stretch; gap: 6px; margin: 14px 0 10px; }
-          .storyline a.sl-box { flex: 1 1 0; display: block; border: 1px solid #CDD3D8; border-top: 3px solid #1660A8;
-            padding: 8px 10px; color: #1F2A33; text-decoration: none; line-height: 1.3; }
-          .storyline a.sl-box:hover { background: #F2F4F5; }
+          .storyline { padding: 22px 0 14px; }  /* padding: Quarto zeroes the margins of a card's paragraphs */
+          .storyline > p { display: flex; align-items: stretch; gap: 8px; margin: 0; }
+          .storyline a.sl-box { flex: 1 1 0; display: block; background: #F2F4F5; border-top: 3px solid #1660A8;
+            padding: 10px 12px 12px; color: #1F2A33; text-decoration: none; line-height: 1.3; }
+          .storyline a.sl-box:hover { background: #E3E7EA; }
           .sl-step { display: block; color: #1660A8; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
           .sl-q { display: block; color: #4F5B66; font-size: 0.82rem; margin: 2px 0; }
-          .sl-a { display: block; font-weight: 700; font-size: 0.95rem; }
+          .sl-a { display: block; font-weight: 700; font-size: 1rem; }
+          /* The opening panel: the claim as a headline */
+          .hero > .card-body { padding: 30px 34px 20px; }
+          .hero > .card-body > * { flex: 0 0 auto !important; }  /* Quarto would let the text shrink under the story line */
+          .eyebrow { display: block; color: #1660A8; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em;
+            text-transform: uppercase; margin-bottom: 8px; }
+          .hero-title { font-size: 2.5rem; font-weight: 700; line-height: 1.12; letter-spacing: -0.015em;
+            color: #1F2A33; max-width: 920px; margin: 0 0 16px; }
+          /* More room before each step */
+          .quarto-dashboard-content > .bslib-grid > .bslib-grid:has(.step) { margin-top: 34px; }
+          /* The header stays at the top, with a link to each step; the step on screen is underlined */
+          body.quarto-dashboard { height: auto !important; min-height: 100vh; }  /* Quarto fixes it at one screen */
+          #quarto-dashboard-header { position: sticky; top: 0; z-index: 1030; }
+          .step-nav { margin-left: auto; display: flex; gap: 2px; align-items: center; }
+          .step-nav a { color: #4F5B66; font-size: 0.88rem; padding: 6px 10px; text-decoration: none;
+            border-bottom: 2px solid transparent; white-space: nowrap; }
+          .step-nav a:hover { color: #1F2A33; }
+          .step-nav a.active { color: #1F2A33; font-weight: 700; border-bottom-color: #1660A8; }
           .sl-arrow { flex: 0 0 auto; align-self: center; color: #87929C; font-size: 1.1rem; }
           /* Narrow screens (tablets, phones, half-width windows): each row's text above its chart */
           @media (max-width: 991.98px) {
+            .step-nav { display: none; }
+            .hero > .card-body { padding: 22px 18px 14px; }
+            .hero-title { font-size: 1.8rem; }
             .quarto-dashboard .bslib-grid { grid-template-columns: 1fr !important; }
             .story > .card-body { padding-right: 2px; }
             .storyline > p { flex-direction: column; }
@@ -80,6 +103,33 @@ format:
     include-after-body:
       text: |
         <script>
+          // A link to each step in the header; the step on screen is underlined
+          (function () {
+            var steps = [["law", "1 · Law"], ["market", "2 · Market"], ["users", "3 · Users"],
+                         ["enforcement", "4 · Enforcement"], ["australia", "5 · Australia"], ["data", "Data"]];
+            var bar = document.querySelector("#quarto-dashboard-header .navbar-container");
+            if (!bar) return;
+            var nav = document.createElement("nav");
+            nav.className = "step-nav"; nav.setAttribute("aria-label", "Steps");
+            steps.forEach(function (s) {
+              var a = document.createElement("a");
+              a.href = "#" + s[0]; a.textContent = s[1]; a.dataset.step = s[0];
+              nav.appendChild(a);
+            });
+            bar.appendChild(nav);
+            function update() {
+              var current = null;
+              steps.forEach(function (s) {
+                var el = document.getElementById(s[0]);
+                var r = el && el.getBoundingClientRect();
+                if (r && r.height > 0 && r.top < window.innerHeight * 0.4) current = s[0];
+              });
+              nav.querySelectorAll("a").forEach(function (a) { a.classList.toggle("active", a.dataset.step === current); });
+            }
+            window.addEventListener("scroll", update, { passive: true });
+            document.addEventListener("scroll", update, { passive: true, capture: true });
+            window.addEventListener("load", function () { setTimeout(update, 400); });
+          })();
           // Links to a step, such as #users (once the name of a page), scroll there after the charts have drawn
           window.addEventListener("load", function () {
             var id = decodeURIComponent(window.location.hash.slice(1));
@@ -321,18 +371,25 @@ map_legend <- div(
 
 ## Row
 
-::: {.card title="The EU changed the law faster than it changed what people use: lessons from the Digital Markets Act for Australia"}
+::: {.card .hero}
+[Lessons from the Digital Markets Act for Australia's Digital Competition Regime]{.eyebrow}
+
+```{=html}
+<h1 class="hero-title">The EU changed the law faster than it changed what people use</h1>
+```
+
 ::: {.lead-text}
 Australia's Treasury proposed a Digital Competition Regime in December 2024, to be run by the Australian Competition and Consumer Commission (ACCC). It is not yet law. Treasury has to decide which obligations to legislate first and what results it can promise ministers. The EU's Digital Markets Act (DMA) has imposed similar obligations on seven large platforms since 7 March 2024, so its first two and a half years are the best evidence available.
 
 **The answer:** the DMA changed EU law at once and market conditions about halfway, but people's choice of browser and search engine moved little more inside the EU than outside it, and formal enforcement took more than a year. Australia should legislate, but promise process, not market shares.
+
+:::
 
 ::: {.storyline}
 [[1 · Law]{.sl-step}[Did the law change?]{.sl-q}[Yes, at once: all 16 protections]{.sl-a}](#law){.sl-box} [→]{.sl-arrow} [[2 · Market]{.sl-step}[Did the market follow?]{.sl-q}[About halfway: 0.5 against 1.00]{.sl-a}](#market){.sl-box} [→]{.sl-arrow} [[3 · Users]{.sl-step}[Did people switch?]{.sl-q}[Little more than elsewhere: `{r} change_of("EU27")` against `{r} change_of("AU")` in Australia]{.sl-a}](#users){.sl-box} [→]{.sl-arrow} [[4 · Enforcement]{.sl-step}[How fast was enforcement?]{.sl-q}[Slow: 12 to 13 months to the first final decisions]{.sl-a}](#enforcement){.sl-box} [→]{.sl-arrow} [[5 · Australia]{.sl-step}[What can Treasury promise?]{.sl-q}[Process, not market shares]{.sl-a}](#australia){.sl-box}
 :::
 
 [Scroll down, or click a step: each one asks a question, answers it and shows the evidence. Hover over any chart for details; in step 3, **click a country** to follow it. [Sources and methods](#data) are at the end.]{.note}
-:::
 :::
 
 ## Row
