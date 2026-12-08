@@ -1,6 +1,6 @@
 # 02_figures.R
 # Builds the ten ggplot figures from the tables in data/processed. index.qmd makes them
-# interactive with ggiraph; slides.qmd prints some of them as static images.
+# interactive with ggiraph.
 # Source it after R/theme_project.R:  source("R/02_figures.R")
 
 library(tidyverse)

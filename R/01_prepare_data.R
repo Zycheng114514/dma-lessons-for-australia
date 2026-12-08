@@ -1,6 +1,6 @@
 # 01_prepare_data.R
 # Reads the raw files in data/raw and writes the tidy tables in data/processed that the
-# dashboard (index.qmd) and the slides (slides.qmd) use. Run from the project folder:
+# dashboard (index.qmd) uses. Run from the project folder:
 #   Rscript R/01_prepare_data.R
 
 packages <- c("tidyverse", "readxl", "rnaturalearth", "rnaturalearthdata")

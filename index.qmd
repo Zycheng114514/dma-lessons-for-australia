@@ -321,7 +321,7 @@ map_legend <- div(
 
 ## Row
 
-::: {.card title="What the EU's Digital Markets Act changed, and what Australia can expect"}
+::: {.card title="The EU changed the law faster than it changed what people use: lessons from the Digital Markets Act for Australia"}
 ::: {.lead-text}
 Australia's Treasury proposed a Digital Competition Regime in December 2024, to be run by the Australian Competition and Consumer Commission (ACCC). It is not yet law. Treasury has to decide which obligations to legislate first and what results it can promise ministers. The EU's Digital Markets Act (DMA) has imposed similar obligations on seven large platforms since 7 March 2024, so its first two and a half years are the best evidence available.
 
@@ -609,5 +609,11 @@ Where the numbers come from, how they are built, and what they cannot show.
 :::
 
 ::: {.card title="Reproduce"}
-All data, code and this page are in the [GitHub repository](https://github.com/Zycheng114514/dma-lessons-for-australia). `Rscript R/01_prepare_data.R` builds the tables in `data/processed` from the raw files, and `quarto render` builds this dashboard and the slides. Made for PPOL 5202 Data Visualization for Data Science, Georgetown University, Fall 2026.
+All data, code and this page are in the [GitHub repository](https://github.com/Zycheng114514/dma-lessons-for-australia). `Rscript R/01_prepare_data.R` builds the tables in `data/processed` from the raw files, and `quarto render` builds this dashboard. Made for PPOL 5202 Data Visualization for Data Science, Georgetown University, Fall 2026.
+:::
+
+## Row
+
+::: {.card title="AI use"}
+[To be written by me: which tools I used, the instructions I gave, how I used the results, and what I changed or debugged.]
 :::
