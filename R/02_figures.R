@@ -1,14 +1,10 @@
 # 02_figures.R
-# Builds the ten ggplot figures from the tables in data/processed. index.qmd makes them
+# Builds the eleven ggplot figures from the tables in data/processed. index.qmd makes them
 # interactive with ggiraph.
 # Source it after R/theme_project.R:  source("R/02_figures.R")
 
 library(tidyverse)
 library(ggiraph)
-library(geofacet)
-library(sf)
-library(rnaturalearth)
-sf_use_s2(FALSE)  # crop in flat coordinates, not on the sphere
 
 col <- project_colors
 font <- project_font()
@@ -121,7 +117,7 @@ fig_market <- ggplot(market, aes(y = mechanism)) +
   facet_grid(dimension ~ market, scales = "free_y", space = "free_y", switch = "y") +
   scale_x_continuous(breaks = c(0, 0.5, 1), labels = c("None", "Partial", "Full"),
                      limits = c(-0.12, 1.12)) +
-  labs(title = "Market conditions moved about halfway: most indicators went from none to partial",
+  labs(title = "The biggest change was the ability to remove apps on iOS",
        subtitle = paste0("Market (de facto) score of each indicator in three EU gatekeeper markets. Gray circle: December 2023; ",
                          "blue: July 2026, where it moved.\nAfter each market: its index, December 2023 → July 2026. ",
                          "The gray band at Full is what the law has required since 2024."),
@@ -137,60 +133,118 @@ fig_market <- ggplot(market, aes(y = mechanism)) +
         axis.text.y = element_text(size = 9, colour = col[["ink"]]),
         panel.spacing.y = unit(0.3, "lines"), panel.spacing.x = unit(1.2, "lines"))
 
-# 3. The users: every European country's line, placed on a grid shaped like Europe ------------
-# Grid positions from geofacet's europe_countries_grid1, plus Kosovo, the South Caucasus and a
-# key panel for the EU-27 average. Drawn with facet_grid(row ~ col); empty cells stay blank.
-europe_grid <- as_tibble(unclass(geofacet::europe_countries_grid1)) %>%
-  select(row, col, iso2 = code) %>%
-  bind_rows(tibble(row = c(8, 6, 7, 7, 1), col = c(6, 10, 10, 11, 10),
-                   iso2 = c("XK", "GE", "AM", "AZ", "EU27")))
-short_names <- c("United Kingdom" = "UK", "Bosnia and Herz." = "Bosnia", "North Macedonia" = "N. Maced.",
-                 "Luxembourg" = "Luxemb.", "Netherlands" = "Netherl.", "Montenegro" = "Monten.",
-                 "Azerbaijan" = "Azerb.", "Switzerland" = "Switzerl.", "EU-27" = "EU-27 avg.")
+# 3. Users: the monthly EU–Australia gap and the two six-month comparisons --------------------
+# The rollout month is shown on the time axis but is outside both windows.
+comparison_months <- country_month %>%
+  filter(group == "EU member state" | iso2 %in% c("EU27", "AU")) %>%
+  mutate(window = case_when(between(month, "2024-04", "2024-09") ~ "early",
+                            between(month, "2026-03", "2026-08") ~ "late"))
+# One observation per month for the 27 members, the weighted EU series and Australia.
+stopifnot(n_distinct(comparison_months$iso2) == 29,
+          !anyDuplicated(comparison_months[c("iso2", "month")]),
+          all(table(comparison_months$iso2, comparison_months$month) == 1),
+          !anyNA(comparison_months$ratio))
 
-europe <- country_month %>%
-  inner_join(europe_grid, by = "iso2") %>%
-  left_join(select(country_change, iso2, change, ratio_before, ratio_after), by = "iso2") %>%
-  mutate(role = case_when(iso2 == "EU27" ~ "average", group == "EU member state" ~ "focus", TRUE ~ "context"),
-         tooltip = minus(sprintf("<b>%s</b> (%s)<br>Average before: %.1f<br>Average after: %.1f<br>Change: %.1f points",
-                                 name, if_else(role == "context", "not in the EU", "EU"), ratio_before, ratio_after, change)))
-panels <- europe %>%
-  distinct(iso2, name, row, col, role, change) %>%
-  mutate(label = paste(recode(name, !!!short_names), num1(change, "%+.1f")))
-key <- filter(panels, iso2 == "EU27")
-key_labels <- bind_rows(
-  tibble(date = as.Date("2021-10-01"), ratio = c(100, 60), label = c("100", "60"), hjust = 1, vjust = 0.5),
-  tibble(date = as.Date(c("2022-01-01", "2026-01-01")), ratio = 34, label = c("2022", "2026"), hjust = 0.5, vjust = 1)) %>%
-  crossing(select(key, row, col))
+monthly_gap <- comparison_months %>%
+  filter(iso2 %in% c("EU27", "AU")) %>%
+  select(date, month, window, iso2, ratio) %>%
+  pivot_wider(names_from = iso2, values_from = ratio) %>%
+  arrange(date) %>%
+  mutate(gap = EU27 - AU,
+         tooltip = paste0("<b>", format(date, "%B %Y"), "</b><br>EU-27: ", num1(EU27),
+                          "<br>Australia: ", num1(AU), "<br>Difference: ", num1(gap, "%+.1f"), " points"))
+gap_means <- monthly_gap %>%
+  filter(!is.na(window)) %>%
+  group_by(window) %>%
+  summarise(n = n(), avg = mean(gap), start = min(date), end = max(date), .groups = "drop") %>%
+  mutate(mid = start + (end - start) / 2,
+         rule = if_else(window == "early", 6.5, -9.1),
+         label_y = if_else(window == "early", 8.8, -11.8),
+         label = paste0(if_else(window == "early", "Apr–Sep 2024", "Mar–Aug 2026"),
+                        "\n", num1(avg, "%+.1f"), " on average"))
+stopifnot(nrow(gap_means) == 2, all(gap_means$n == 6))
 
-fig_europe <- ggplot(europe, aes(date, ratio)) +
-  geom_hline(data = crossing(panels, y = c(60, 80, 100)), aes(yintercept = y),
-             colour = col[["grid"]], linewidth = 0.25) +
-  # the policy date, drawn up to 100 so that it stops under the country's name
-  geom_segment(data = mutate(panels, date = policy_date), aes(x = date, xend = date), y = 40, yend = 100,
-               linetype = "22", linewidth = 0.3, colour = col[["reference"]]) +
-  geom_line_interactive(aes(colour = role, linewidth = role, tooltip = tooltip, data_id = iso2)) +
-  geom_text(data = panels, aes(x = as.Date("2021-12-01"), y = 104, label = label,
-                               fontface = if_else(role == "average", "bold", "plain")),
-            hjust = 0, vjust = 0, size = pt_to_mm(7.5), colour = col[["ink"]], family = font) +
-  geom_text(data = key_labels, aes(label = label, hjust = hjust, vjust = vjust),
-            size = pt_to_mm(6.5), colour = col[["ink_soft"]], family = font) +
-  facet_grid(row ~ col) +
-  scale_colour_manual(values = c(focus = col[["focus"]], context = col[["context"]], average = col[["focus"]]),
-                      guide = "none") +
-  scale_linewidth_manual(values = c(focus = 0.55, context = 0.55, average = 1.1), guide = "none") +
-  coord_cartesian(ylim = c(40, 114), clip = "off") +
-  labs(title = "Safari's relative use fell across Europe, inside and outside the EU",
-       subtitle = paste0("100 × Safari's share ÷ iOS's share of mobile page views, monthly, Jan 2022 to Aug 2026, ",
-                         "each country placed roughly where it is.\nBlue: EU member states, which got Apple's browser ",
-                         "choice screen in March 2024 (dashed line). After each name: change in the average."),
+fig_gap <- ggplot(monthly_gap, aes(date, gap)) +
+  geom_col_interactive(aes(fill = gap < 0, tooltip = tooltip, data_id = month), width = 23) +
+  scale_fill_manual(values = c("FALSE" = col[["context"]], "TRUE" = col[["focus"]]), guide = "none") +
+  geom_hline(yintercept = 0, linewidth = 0.45, colour = col[["ink"]]) +
+  policy_rule() +
+  annotate("text", x = as.Date("2024-02-12"), y = 15.6, hjust = 1,
+           label = "DMA obligations apply in the EU\n7 March 2024", family = font,
+           colour = col[["ink_soft"]], size = 3.7, lineheight = 1.1) +
+  annotate("text", x = as.Date("2025-07-01"), y = 13.7, hjust = 1,
+           label = "Australia’s ratio dipped for one month\nin August 2025, widening the gap.",
+           colour = col[["ink"]], family = font, size = 3.6, lineheight = 1.12) +
+  geom_segment(data = gap_means, aes(x = start, xend = end, y = rule, yend = rule, colour = window),
+               linewidth = 0.55, inherit.aes = FALSE) +
+  geom_text(data = gap_means, aes(mid, label_y, label = label, colour = window), inherit.aes = FALSE,
+            fontface = "bold", family = font, size = 3.7, lineheight = 1.1) +
+  scale_colour_manual(values = c(early = col[["ink_soft"]], late = col[["focus"]]), guide = "none") +
+  annotate("text", x = as.Date("2022-01-01"), y = c(6, -5), hjust = 0, label = c("EU higher", "EU lower"),
+           colour = unname(col[c("ink_soft", "focus")]), family = font, fontface = "bold", size = 3.8) +
+  scale_x_date(breaks = ym(paste0(2022:2026, "-01")), date_labels = "%Y",
+               limits = ymd(c("2021-11-15", "2026-11-01")), expand = c(0, 0)) +
+  scale_y_continuous(breaks = seq(-10, 15, 5), labels = ~ ifelse(.x == 0, "0", num1(.x, "%+.0f")),
+                     limits = c(-14.5, 18)) +
+  labs(title = "The EU’s Safari ratio fell below Australia’s in October 2025",
+       subtitle = "Each bar shows the EU-27 ratio minus Australia’s in that month. The EU stayed lower through August 2026.",
        x = NULL, y = NULL,
-       caption = paste("Change: average of Apr 2024 to Aug 2026 minus Jan 2022 to Feb 2024, in ratio points.",
-                       "Grid adapted from geofacet's europe_countries_grid1.\nSource: Statcounter Global Stats; Eurostat.",
-                       project_notes[["page_views"]])) +
+       caption = paste0("Safari ratio = 100 × Safari’s share of mobile page views ÷ iOS’s share. EU weights reflect population and internet use.\n",
+                        "Sources: Statcounter Global Stats and Eurostat. The gap cannot isolate the effect of the choice screen.")) +
+  theme_project()
+
+# Each heatmap row has its own baseline. The right margin compares period means, not endpoints.
+eu_months <- comparison_months %>% filter(group == "EU member state")
+country_windows <- eu_months %>%
+  filter(!is.na(window)) %>%
+  group_by(iso2, name, window) %>%
+  summarise(avg = mean(ratio), .groups = "drop") %>%
+  pivot_wider(names_from = window, values_from = avg) %>%
+  mutate(delta = late - early) %>%
+  arrange(desc(delta))
+calendar <- sort(unique(eu_months$date))
+eu_tiles <- eu_months %>%
+  left_join(country_windows, by = c("iso2", "name")) %>%
+  mutate(row = factor(name, levels = rev(country_windows$name)), x = match(date, calendar),
+         deviation = ratio - early,
+         tooltip = paste0("<b>", name, " · ", format(date, "%b %Y"), "</b><br>Safari ratio: ", num1(ratio),
+                          "<br>Change from first six-month average: ", num1(deviation, "%+.1f"),
+                          "<br>Apr–Sep 2024 average: ", num1(early), "<br>Mar–Aug 2026 average: ", num1(late),
+                          "<br>Change between averages: ", num1(delta, "%+.1f")))
+boxes <- gap_means %>%
+  transmute(left = match(start, calendar) - 0.5, right = match(end, calendar) + 0.5,
+            center = (left + right) / 2, heading = if_else(window == "early", "First 6", "Last 6"))
+year_ticks <- which(month(calendar) == 1)
+delta_x <- length(calendar) + 2.2
+n_eu <- nrow(country_windows)
+heat_colours <- project_palettes$difference
+fig_heat <- ggplot(eu_tiles, aes(x, row)) +
+  geom_tile_interactive(aes(fill = deviation, tooltip = tooltip, data_id = iso2), height = 0.93, width = 0.98) +
+  scale_fill_gradient2(low = heat_colours[["decrease"]], mid = heat_colours[["none"]],
+                       high = heat_colours[["increase"]], limits = c(-16, 16), oob = scales::squish,
+                       breaks = seq(-16, 16, 8), labels = c("≤−16", "−8", "0", "+8", "≥+16"),
+                       name = "Change in ratio points",
+                       guide = guide_colourbar(barwidth = unit(210, "pt"), barheight = unit(9, "pt"))) +
+  geom_vline(xintercept = match(floor_date(policy_date, "month"), calendar),
+             linetype = "22", colour = col[["reference"]], linewidth = 0.5) +
+  geom_rect(data = boxes, aes(xmin = left, xmax = right), ymin = 0.5, ymax = n_eu + 0.5,
+            inherit.aes = FALSE, fill = NA, colour = col[["ink"]], linewidth = 0.6) +
+  geom_text(data = distinct(eu_tiles, row, delta), aes(x = delta_x, label = num1(delta, "%+.1f")),
+            family = font, colour = col[["ink"]], size = 3.4) +
+  annotate("text", x = c(boxes$center, delta_x), y = n_eu + 1.2, label = c(boxes$heading, "Δ"),
+           fontface = "bold", size = 3.4, family = font, colour = col[["ink"]]) +
+  scale_y_discrete(expand = expansion(add = c(0.55, 1.7))) +
+  scale_x_continuous(breaks = year_ticks, labels = year(calendar[year_ticks]),
+                     limits = c(0.45, delta_x + 2), expand = c(0, 0)) +
+  labs(title = "Only Ireland’s Safari ratio rose between the two six-month periods",
+       subtitle = paste0("Each month is compared with that country’s April–September 2024 average. Purple means higher, orange means lower.\n",
+                         "The dashed line marks March 2024, when the first DMA obligations took effect."),
+       x = NULL, y = NULL,
+       caption = paste0("Δ = March–August 2026 average minus April–September 2024 average, in ratio points. The boxes mark these two periods.\n",
+                        "Safari ratio = 100 × Safari’s share of mobile page views ÷ iOS’s share. Source: Statcounter Global Stats.")) +
   theme_project() +
-  theme(strip.text = element_blank(), axis.text = element_blank(), panel.grid = element_blank(),
-        panel.spacing.x = unit(0.45, "lines"), panel.spacing.y = unit(0.9, "lines"))
+  theme(panel.grid = element_blank(), axis.text.y = element_text(size = 9.5, colour = col[["ink"]]),
+        legend.margin = margin(0, 0, 0, 0), legend.box.spacing = unit(0, "pt"))
 
 # 4. Search: change in Google's share of search, EU and eight countries outside it -------------
 outside_names <- c(CH = "Switzerland", NO = "Norway", CA = "Canada", AU = "Australia", JP = "Japan",
@@ -378,130 +432,96 @@ fig_scorecard <- ggplot(scorecard, aes(column, mechanism)) +
         axis.text.y = element_text(size = 9, colour = col[["ink"]]),
         panel.spacing.x = unit(0.8, "lines"), panel.spacing.y = unit(0.3, "lines"))
 
-# 7. Law and market side by side: the index of three EU markets, before and after -------------
-panel_names <- c(de_jure = "What the law requires (de jure)", de_facto = "What the market shows (de facto)")
-slope <- index_scores %>%
+# 7. Compare the two scores within each market at each observation, on identical scales.
+# Reserve the missing legal slot for Google Play so the pair always has the same order.
+market_order <- c("Apple App Store", "Google Play", "Google Search")
+indices <- index_scores %>%
   filter(level == "market") %>%
-  mutate(date = if_else(period == "baseline", as.Date("2023-12-01"), ym(observed)),
-         panel = factor(panel_names[layer], levels = panel_names),
-         tooltip = sprintf("<b>%s</b>, %s<br>%s index: %s", place, format(date, "%b %Y"),
-                           if_else(layer == "de_jure", "Legal", "Market"), two(index)))
-# labels at the start of each line; a few are moved so they do not overlap
-slope_start <- slope %>%
-  filter(period == "baseline") %>%
-  mutate(y = index + case_when(place == "Apple App Store" & layer == "de_facto" ~ -0.02,
-                               place == "Google Play" ~ 0.02,
-                               place == "Apple App Store" ~ -0.015,
-                               place == "Google Search" & layer == "de_jure" ~ 0.015,
-                               TRUE ~ 0),
-         label = case_when(layer == "de_facto" ~ two(index),
-                           place == "Google Search" ~ paste("Search", two(index)),
-                           TRUE ~ paste("App Store", two(index))))
-market_now <- slope %>% filter(layer == "de_facto", period == "current")
-slope_end <- tibble(layer = c("de_jure", "de_facto", "de_facto", "de_facto"),
-                    y = c(1.00, 0.565, 0.505, 0.445),
-                    label = c("1.00 in all three markets",
-                              paste("Apple App Store", two(market_now$index[market_now$place == "Apple App Store"])),
-                              paste("Google Search", two(market_now$index[market_now$place == "Google Search"])),
-                              paste("Google Play", two(market_now$index[market_now$place == "Google Play"])))) %>%
-  mutate(panel = factor(panel_names[layer], levels = panel_names))
+  complete(place, period, layer) %>%
+  mutate(panel = factor(period, levels = c("baseline", "current"),
+                        labels = c("December 2023", "Mid-2026")),
+         row = match(place, rev(market_order)) + if_else(layer == "de_jure", 0.16, -0.16),
+         measure = if_else(layer == "de_jure", "Legal index", "Market index"),
+         tooltip = paste0("<b>", place, "</b><br>", measure, " · ", format(ym(observed), "%B %Y"),
+                          "<br>", two(index), " out of 1.00"))
+observed_indices <- filter(indices, !is.na(index))
 
-fig_slope <- ggplot(slope, aes(date, index, group = place)) +
-  geom_line(aes(colour = layer), linewidth = 1.1) +
-  geom_point_interactive(aes(colour = layer, tooltip = tooltip, data_id = place), size = 2.6) +
-  geom_text(data = slope_start, aes(y = y, label = label, colour = layer), hjust = 1, nudge_x = -45,
-            size = pt_to_mm(project_type$label), fontface = "bold", family = font) +
-  geom_text(data = slope_end, aes(x = as.Date("2026-07-01"), y = y, label = label, colour = layer),
-            inherit.aes = FALSE, hjust = 0, nudge_x = 45, size = pt_to_mm(project_type$label),
-            fontface = "bold", family = font) +
-  facet_wrap(~ panel) +
-  scale_colour_manual(values = c(de_jure = col[["context"]], de_facto = col[["focus"]]), guide = "none") +
-  scale_x_date(breaks = as.Date(c("2023-12-01", "2026-07-01")), labels = c("Dec 2023", "Mid-2026"),
-               expand = expansion(mult = c(0.7, 0.9))) +
-  scale_y_continuous(limits = c(0, 1.05), breaks = seq(0, 1, 0.25)) +
-  labs(title = "The law moved all the way; market conditions moved about halfway",
-       subtitle = paste0("Contestability Index for three EU gatekeeper markets, from 0 (not contestable) to 1 (fully contestable),\n",
-                         "before the DMA's obligations applied and in mid-2026"),
+fig_indices <- ggplot(observed_indices, aes(index, row)) +
+  geom_col_interactive(aes(fill = measure, tooltip = tooltip, data_id = place),
+                       orientation = "y", width = 0.26, position = "identity") +
+  geom_text(aes(label = two(index)), nudge_x = 0.025, hjust = 0, family = font,
+            size = pt_to_mm(11), colour = col[["ink"]], fontface = "bold") +
+  geom_text(data = filter(indices, is.na(index)), x = 0.02, label = "Not scored", hjust = 0,
+            family = font, size = pt_to_mm(10), fontface = "italic", colour = col[["ink_soft"]]) +
+  facet_wrap(~panel) +
+  scale_fill_manual(values = c("Legal index" = col[["context"]], "Market index" = col[["focus"]]),
+                    name = NULL) +
+  scale_x_continuous(limits = c(0, 1.18), breaks = seq(0, 1, 0.25), expand = c(0, 0)) +
+  scale_y_continuous(breaks = 1:3, labels = rev(market_order), limits = c(0.5, 3.5), expand = c(0, 0)) +
+  labs(title = "Market scores reached about half the legal score in all three EU markets",
+       subtitle = "The Contestability Index ranges from 0 (no contestability) to 1 (full contestability).",
        x = NULL, y = NULL,
-       caption = paste0("Market conditions score what can be observed, such as whether a choice screen is shown or rival app stores operate. ",
-                        "Google Play's 2023 legal score was not coded.\n",
-                        "Source: Contestability Index, legal and market layers (Cheng, Xu and Yakout), database of 24 September 2026.")) +
+       caption = paste0("The 2026 scores cover EU law in June and market conditions in July. Google Play had no legal assessment in December 2023.\n",
+                        "Source: Contestability Index, legal and market layers (Cheng, Xu and Yakout), 24 September 2026.")) +
   theme_project() +
-  theme(strip.text = element_text(size = 11, face = "bold", hjust = 0))
+  theme(panel.grid.major.y = element_blank(),
+        panel.grid.major.x = element_line(colour = col[["grid"]], linewidth = 0.35),
+        axis.text.y = element_text(size = 11, colour = col[["ink"]]),
+        strip.text = element_text(size = 12, face = "bold", hjust = 0),
+        legend.box.spacing = unit(4, "pt"), legend.margin = margin(0, 0, 5, 0))
 
-# 8. The map: change in the Safari ratio by country, EU border outlined -------------------------
-pal <- project_palettes$difference
-oranges <- colorRampPalette(c(pal[["none"]], pal[["decrease"]]), space = "Lab")(5)
-class_colours <- c("Fell by 12 or more" = oranges[5], "Fell by 8 to 12" = oranges[4],
-                   "Fell by 4 to 8" = oranges[3], "Fell by less than 4" = oranges[2],
-                   "Increased" = pal[["increase"]], "No data" = col[["missing"]])
-eu_codes <- country_change %>% filter(group == "EU member state") %>% pull(iso2)
+# 8. One dot per country. Stack close values without changing their x positions.
+# Each row needs about 0.6 ratio points of horizontal space for a dot at this chart size.
+stack_dots <- function(x, spacing = 0.60) {
+  last_x <- numeric()
+  rows <- integer(length(x))
+  for (i in order(x)) {
+    row <- which(c(x[i] - last_x >= spacing, TRUE))[1]
+    rows[i] <- row
+    last_x[row] <- x[i]
+  }
+  rows
+}
+euro_dots <- country_change %>%
+  filter(group %in% c("EU member state", "Rest of Europe")) %>%
+  group_by(group) %>%
+  mutate(base = if_else(group == "EU member state", 8, 1),
+         role = if_else(group == "EU member state", "focus", "context"),
+         row = base + stack_dots(change) - 1,
+         tooltip = minus(sprintf("<b>%s</b><br>Average before: %.1f<br>Average after: %.1f<br>Change: %.1f points",
+                                 name, ratio_before, ratio_after, change))) %>%
+  ungroup()
+euro_medians <- euro_dots %>%
+  group_by(group, base, role) %>%
+  summarise(mid = median(change), count = n(), .groups = "drop") %>%
+  arrange(base) %>%
+  mutate(label = paste0(if_else(role == "focus", "EU members", "Other European\ncountries"), "\n(n = ", count, ")"))
 
-# Countries in the EU's equal-area projection (EPSG:3035), cut to Europe.
-# iso_a2_eh because iso_a2 is -99 for France and Norway.
-world <- ne_countries(scale = 50, returnclass = "sf") %>%
-  select(iso2 = iso_a2_eh, admin) %>%
-  st_crop(c(xmin = -45, xmax = 75, ymin = 20, ymax = 80)) %>%
-  st_transform(3035) %>%
-  st_crop(c(xmin = 1.75e6, xmax = 7.35e6, ymin = 1.35e6, ymax = 5.45e6)) %>%
-  left_join(select(country_change, iso2, name, change, ratio_before, ratio_after, class), by = "iso2") %>%
-  mutate(class = if_else(admin == "Northern Cyprus", "No data", class),  # not in Statcounter
-         tooltip = if_else(is.na(change), paste0("<b>", admin, "</b><br>No data"),
-                           minus(sprintf("<b>%s</b><br>Average before: %.1f<br>Average after: %.1f<br>Change: %.1f points",
-                                         name, ratio_before, ratio_after, change))))
-europe_sf <- filter(world, !is.na(class))
-other_land <- filter(world, is.na(class))
-eu_border <- world %>% filter(iso2 %in% eu_codes) %>% summarise(key = "EU member state")
-
-# Labels for countries over 20,000 km2. dx, dy (metres) move a few off borders.
-nudges <- tribble(
-  ~iso2, ~dx,     ~dy,
-  "NO",  -1.0e5,  -3.5e5,
-  "SE",   0,      -1.5e5,
-  "FI",   0,      -1.0e5,
-  "HR",   1.4e5,   1.0e5,
-  "NL",   0.6e5,   0,
-  "MD",   0.45e5,  0.25e5,
-  "GB",   0.3e5,  -0.6e5,
-  "RU",  -2.5e5,  -6.0e5,
-  "GR",  -0.3e5,   0.3e5,
-  "DK",   0.45e5, -0.15e5
-)
-map_labels <- europe_sf %>%
-  filter(!is.na(change), as.numeric(st_area(geometry)) > 2e10) %>%
-  left_join(nudges, by = "iso2") %>%
-  mutate(dx = replace_na(dx, 0), dy = replace_na(dy, 0), label = num1(change),
-         dark = class %in% c("Fell by 12 or more", "Fell by 8 to 12"))
-change_of_code <- function(code) num1(country_change$change[country_change$iso2 == code])
-
-fig_map <- ggplot() +
-  geom_sf(data = other_land, fill = col[["grid"]], colour = col[["paper"]], linewidth = 0.15) +
-  geom_sf_interactive(data = europe_sf, aes(fill = class, tooltip = tooltip, data_id = iso2),
-                      colour = col[["paper"]], linewidth = 0.2) +
-  geom_sf(data = eu_border, aes(colour = key), fill = NA, linewidth = 0.55) +
-  # labels sit on a box in the country's colour; white text on the two darkest classes
-  geom_sf_label(data = filter(map_labels, !dark), aes(label = label, fill = class, nudge_x = dx, nudge_y = dy),
-                size = pt_to_mm(7.5), colour = col[["ink"]], family = font, border.colour = NA,
-                label.padding = unit(0.08, "lines"), label.r = unit(0, "pt"), show.legend = FALSE) +
-  geom_sf_label(data = filter(map_labels, dark), aes(label = label, fill = class, nudge_x = dx, nudge_y = dy),
-                size = pt_to_mm(7.5), colour = col[["paper"]], family = font, border.colour = NA,
-                label.padding = unit(0.08, "lines"), label.r = unit(0, "pt"), show.legend = FALSE) +
-  scale_fill_manual(values = class_colours, limits = names(class_colours), name = "Change in ratio points") +
-  scale_colour_manual(values = c("EU member state" = col[["focus"]]), name = NULL) +
-  coord_sf(crs = 3035, xlim = c(1.75e6, 7.35e6), ylim = c(1.35e6, 5.45e6), expand = FALSE, datum = NA) +
-  guides(fill = guide_legend(order = 1, ncol = 1),
-         colour = guide_legend(order = 2, override.aes = list(fill = col[["paper"]]))) +
-  labs(title = "Safari's relative use fell on both sides of the EU's border",
-       subtitle = paste0("Change in 100 × Safari's share ÷ iOS's share of mobile page views, Jan 2022 to Feb 2024\n",
-                         "vs Apr 2024 to Aug 2026. EU-27 as a whole: ", change_of_code("EU27"),
-                         "; Australia: ", change_of_code("AU"), "."),
-       x = NULL, y = NULL,
-       caption = paste0("Source: Statcounter Global Stats; Eurostat; Natural Earth (1:50m), equal-area projection (EPSG:3035).\n",
-                        "March 2024 left out. Kosovo's data start in June 2022. Gray land: outside the comparison.")) +
+fig_distribution <- ggplot(euro_dots) +
+  geom_vline(xintercept = 0, colour = col[["reference"]], linewidth = 0.45) +
+  geom_hline(data = euro_medians, aes(yintercept = base - 0.55), colour = col[["grid"]]) +
+  geom_segment(data = euro_medians, aes(x = mid, xend = mid, y = base - 0.65, yend = base + 4.7),
+               colour = col[["ink"]], linetype = "22", linewidth = 0.5) +
+  geom_text(data = euro_medians, aes(x = mid, y = base + 5.35, label = paste("Median", num1(mid))),
+            family = font, fontface = "bold", colour = col[["ink"]], size = pt_to_mm(11)) +
+  geom_point_interactive(aes(change, row, colour = role, data_id = iso2, tooltip = tooltip), size = 4) +
+  geom_text(data = filter(euro_dots, iso2 %in% c("IE", "XK")),
+            aes(change, row + 1.45, label = paste0(name, "\n", num1(change, "%+.1f"))),
+            family = font, colour = col[["ink"]], size = pt_to_mm(10), lineheight = 1) +
+  scale_colour_focus() +
+  scale_x_continuous(limits = c(-15.5, 11), breaks = seq(-15, 10, 5),
+                     labels = ~ num1(.x, "%.0f"), expand = c(0, 0)) +
+  scale_y_continuous(breaks = euro_medians$base + 1.6, labels = euro_medians$label,
+                     limits = c(0, 14.1), expand = c(0, 0)) +
+  labs(title = paste0("The Safari ratio fell in ", sum(euro_dots$change < 0), " of ", nrow(euro_dots), " European countries"),
+       subtitle = "Each dot shows the change in one country's average Safari ratio after March 2024. The dashed lines mark the group medians.",
+       x = "Change in the Safari ratio (points)", y = NULL,
+       caption = paste0("Safari ratio = 100 × Safari's share of mobile page views ÷ iOS's share. April 2024–August 2026 compared with January 2022–February 2024.\n",
+                        "Each country counts once. Kosovo's series starts in June 2022. The comparison excludes microstates and territories. Source: Statcounter Global Stats.")) +
   theme_project() +
-  theme(panel.grid.major = element_blank(), axis.text = element_blank(),
-        legend.position = "right", legend.justification = "top",
-        panel.border = element_rect(colour = col[["grid"]], fill = NA, linewidth = 0.4))
+  theme(panel.grid.major.y = element_blank(),
+        panel.grid.major.x = element_line(colour = col[["grid"]], linewidth = 0.35),
+        axis.text.y = element_text(size = 10, colour = col[["ink"]], lineheight = 1.1))
 
 # 9. Every DMA decision over time (Exercise 2, revised after its feedback) ----------------------
 # Designation decisions become one strip; compliance stages get larger marks, and a final

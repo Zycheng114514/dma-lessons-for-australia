@@ -1,31 +1,38 @@
 # The DMA: lessons for Australia
 
-What the EU's Digital Markets Act (DMA) changed after its obligations began to apply on 7 March 2024, and what Australia's Treasury can expect from its own Digital Competition Regime. Final project for PPOL 5202 Data Visualization for Data Science, Georgetown University, Fall 2026, by Zhiyang (Chris) Cheng.
+[Open the dashboard](https://zycheng114514.github.io/dma-lessons-for-australia/) · [View the Quarto source](index.qmd)
 
-- **Dashboard:** https://zycheng114514.github.io/dma-lessons-for-australia/ (the presentation is given on this page)
+Zhiyang (Chris) Cheng · PPOL 5202 Data Visualization for Data Science · Georgetown University · Fall 2026
 
-**The argument.** The DMA changed EU law at once and market conditions about halfway, but people's choice of browser and search engine moved little more inside the EU than outside it, and formal enforcement took more than a year. Australia should legislate, but promise process, not market shares. The dashboard is one page that walks through that argument from top to bottom as five questions: did the law change, did the market follow, did people switch, how fast was enforcement, and what can Treasury promise.
+What can the Australian Treasury promise if it adopts rules similar to the EU’s Digital Markets Act? The dashboard compares legal protections, market conditions, browsing patterns and enforcement. It closes with recommendations for Australia and next steps for evaluating the proposed regime.
 
-## Reproduce
+By mid-2026, legal scores reached 1.00 across three EU markets while market scores ranged from 0.48 to 0.53. The average Safari ratio fell by 9.5 points in the EU and 8.7 in Australia. The EU ratio was higher than Australia’s until October 2025, then stayed lower through August 2026. These descriptive comparisons cannot isolate the impact of browser choice screens.
 
-From this folder, with R and Quarto installed:
+## Run locally
+
+Open `docs/index.html` in a browser to use the self-contained dashboard without installing R. To rebuild it, install R and Quarto, then run these commands from the project root.
 
 ```bash
 Rscript R/01_prepare_data.R
 quarto render
 ```
 
-The first command reads `data/raw/` and writes the tidy tables in `data/processed/`. The second renders `index.qmd` into `docs/index.html`, one self-contained HTML file. Each script installs any missing R packages first. Nothing is downloaded at render time: the map boundaries come with the rnaturalearthdata package.
+The first command builds eight CSV files from the bundled raw data. The second renders `index.qmd` to `docs/index.html`. Both steps install missing R packages from CRAN, which requires an internet connection on first use. The map uses boundaries from the rnaturalearthdata package.
 
-Tested with R 4.6.1, Quarto 1.9.38, tidyverse 2.0.0, readxl 1.5.0.1, sf 1.1.3, rnaturalearth 1.2.0, rnaturalearthdata 1.0.0, plotly 4.12.1, crosstalk 1.2.2, htmltools 0.5.9, jsonlite 2.0.0, ggiraph 0.9.8, geofacet 0.2.4, ragg 1.5.2 and systemfonts 1.3.2.
+Tested with R 4.6.1, Quarto 1.9.38, tidyverse 2.0.0, readxl 1.5.0.1, sf 1.1.3, rnaturalearth 1.2.0, rnaturalearthdata 1.0.0, plotly 4.12.1, crosstalk 1.2.2, htmltools 0.5.9, jsonlite 2.0.0, ggiraph 0.9.8, ragg 1.5.2 and systemfonts 1.3.2.
+
+## Publish on GitHub Pages
+
+The site uses the `/docs` folder of the `main` branch. In a new repository, choose **Settings → Pages → Deploy from a branch**, then select `main` and `/docs`. Keep `docs/.nojekyll` alongside the rendered `docs/index.html`. After editing the dashboard, render it again and commit the source and updated HTML together.
 
 ## Files
 
 | Path | What it is |
 |---|---|
-| `index.qmd` | The dashboard: one page read from top to bottom, with the summary and story line first, then one section per step of the argument, then data and methods |
+| `index.qmd` | Quarto dashboard with three linked charts built in R with Plotly and Crosstalk |
+| `_quarto.yml` | Sets the render target and the GitHub Pages output directory |
 | `R/01_prepare_data.R` | Reads the raw files and writes the tables in `data/processed/` |
-| `R/02_figures.R` | Builds the ten ggplot figures; the dashboard makes them interactive with ggiraph |
+| `R/02_figures.R` | Builds eleven ggplot2 figures with ggiraph interactions |
 | `R/theme_project.R` | The project's colours, type and chart conventions (version 2 of the design brief's theme) |
 | `data/raw/` | The inputs, unchanged. `MANIFEST.csv` gives the download link, date and MD5 of each Statcounter and Eurostat file; `contestability_index/` and `dma_cases/` have their own README |
 | `data/processed/` | Tidy tables made by `R/01_prepare_data.R` |

@@ -55,7 +55,6 @@ format:
           .card-header + .card-body { padding: 16px 22px 18px; font-size: 0.94rem; line-height: 1.58; }
           .card-body li { margin-bottom: 0.35rem; }
           .note { color: var(--ink-soft); font-size: 0.82rem; line-height: 1.4; margin: 2px 0 6px; }
-          .subhead { font-weight: 700; }
           .nb { white-space: nowrap; }
           .story .bslib-full-screen-enter, .hero .bslib-full-screen-enter { display: none !important; }  /* no expand button on text */
 
@@ -76,10 +75,6 @@ format:
           .hero-answer { color: #FFFFFF; font-size: 1.12rem; line-height: 1.55; border-left: 3px solid var(--focus-light);
             padding-left: 24px; }
           .hero-answer .hero-label { color: var(--focus-light); }
-          .hero .note { display: block; color: var(--on-ink-soft); font-size: 0.84rem; margin: 30px 0 0;
-            padding-top: 16px; border-top: 1px solid #34424E; }
-          .hero .note strong { color: var(--on-ink); }
-          .hero .note a { color: var(--focus-light); }
 
           /* The story line: five numbered stops on one line, each a link to its step */
           .storyline > p { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; }
@@ -129,7 +124,6 @@ format:
           .mini-figure { background: var(--paper); border: 1px solid var(--grid); border-radius: 10px;
             padding: 14px 14px 8px; margin-top: 8px; box-shadow: 0 1px 2px rgba(31, 42, 51, 0.04); }
           .mini-figure .subhead { display: block; font-size: 0.92rem; margin-bottom: 2px; }
-          .mini-figure .note { display: block; margin: 4px 0 2px; }
           .mini-figure .cell, .mini-figure .cell-output-display { overflow: visible !important; padding: 0 !important; }
 
           /* A chart panel: a sentence on what to look for, the chart, then how to read it further */
@@ -274,7 +268,7 @@ execute:
 #| include: false
 
 packages <- c("tidyverse", "sf", "rnaturalearth", "rnaturalearthdata", "plotly", "crosstalk",
-              "htmltools", "jsonlite", "ggiraph", "geofacet", "ragg", "systemfonts")
+              "htmltools", "jsonlite", "ggiraph", "ragg", "systemfonts")
 install.packages(setdiff(packages, rownames(installed.packages())),
                  repos = "https://cloud.r-project.org")
 library(tidyverse)
@@ -284,7 +278,7 @@ library(plotly)
 library(crosstalk)
 library(htmltools)
 source("R/theme_project.R")
-source("R/02_figures.R")  # the ten ggplot figures and the processed tables
+source("R/02_figures.R")  # the eleven ggplot figures and the processed tables
 sf_use_s2(FALSE)
 
 # ggiraph: hover highlights the row or country, tooltips in the theme's colours
@@ -306,8 +300,7 @@ change_of <- function(code, column = "change") {
 }
 # EU member states against the 18 other European countries: median fall and starting level
 median_of <- function(g) country_change %>% filter(group == g) %>% pull(change) %>% median()
-median_change <- function(g) sprintf("%.1f", abs(median_of(g)))
-median_gap <- sprintf("%.1f", as.numeric(median_change("EU member state")) - as.numeric(median_change("Rest of Europe")))
+median_gap <- sprintf("%.2f", median_of("Rest of Europe") - median_of("EU member state"))
 start_of <- function(g) country_change %>% filter(group == g) %>% pull(ratio_before) %>% mean() %>% round()
 in_europe <- country_change %>% filter(group %in% c("EU member state", "Rest of Europe"))
 start_cor <- sub("-", "−", sprintf("%.2f", cor(in_europe$ratio_before, in_europe$change)))
@@ -379,7 +372,7 @@ map <- plot_ly(height = 310, colors = class_colours) %>%
 outside <- change %>%
   filter(iso2 %in% c("EU27", outside_europe)) %>%
   arrange(iso2 != "EU27", change) %>%
-  mutate(label = if_else(iso2 == "JP", "Japan*", name), label = factor(label, levels = rev(label)))
+  mutate(label = factor(name, levels = rev(name)))
 eu_bar <- filter(outside, iso2 == "EU27")
 bars <- plot_ly(height = 180, colors = class_colours) %>%
   add_bars(data = highlight_key(filter(outside, iso2 != "EU27"), ~name, group = "Country"),
@@ -510,21 +503,20 @@ map_legend <- div(
 ::: {.hero-col}
 [The decision]{.hero-label}
 
-Australia's Treasury proposed a Digital Competition Regime in December 2024, to be run by the Australian Competition and Consumer Commission (ACCC). It is not yet law. Treasury has to decide which obligations to legislate first and what results it can promise ministers. The EU's Digital Markets Act (DMA) has imposed similar obligations on seven large platforms since 7 March 2024, so its first two and a half years are the best evidence available.
+Australia's Treasury proposed a Digital Competition Regime in December 2024, to be run by the Australian Competition and Consumer Commission (ACCC). It is not yet law. Treasury has to decide which obligations to legislate first and what results it can promise ministers. The first obligations under the EU's Digital Markets Act (DMA) took effect on 7 March 2024. What can Australia learn from the first two and a half years?
 :::
 
 ::: {.hero-col .hero-answer}
 [The answer]{.hero-label}
 
-The DMA changed EU law at once and market conditions about halfway, but people's choice of browser and search engine moved little more inside the EU than outside it, and formal enforcement took more than a year. Australia should legislate, but promise process, not market shares.
+By mid-2026, EU law covered all 16 protections in the index. Market scores clustered around 0.50 out of 1.00. Average declines in Safari and Google use were similar in Australia and the EU, though the Safari gap reversed in late 2025. Treasury can set deadlines for platforms to offer alternatives, but it has little basis for predicting how many people will switch.
 :::
 :::
 
 ::: {.storyline}
-[[1]{.sl-num}[Law]{.sl-name}[Did the law change?]{.sl-q}[Yes, at once: all 16 protections]{.sl-a}](#law){.sl-box}[[2]{.sl-num}[Market]{.sl-name}[Did the market follow?]{.sl-q}[About halfway: 0.5 against 1.00]{.sl-a}](#market){.sl-box}[[3]{.sl-num}[Users]{.sl-name}[Did people switch?]{.sl-q}[Little more than elsewhere: `{r} change_of("EU27")` against `{r} change_of("AU")` in Australia]{.sl-a}](#users){.sl-box}[[4]{.sl-num}[Enforcement]{.sl-name}[How fast was enforcement?]{.sl-q}[Slow: 12 to 13 months to the first final decisions]{.sl-a}](#enforcement){.sl-box}[[5]{.sl-num}[Australia]{.sl-name}[What can Treasury promise?]{.sl-q}[Process, not market shares]{.sl-a}](#australia){.sl-box}
+[[1]{.sl-num}[Law]{.sl-name}[Did the law change?]{.sl-q}[All 16 protections now apply]{.sl-a}](#law){.sl-box}[[2]{.sl-num}[Market]{.sl-name}[Did the market follow?]{.sl-q}[Market scores of 0.48–0.53 against 1.00 in law]{.sl-a}](#market){.sl-box}[[3]{.sl-num}[Users]{.sl-name}[Did people switch?]{.sl-q}[Safari ratio down `{r} change_of("EU27")` points in the EU and `{r} change_of("AU")` in Australia]{.sl-a}](#users){.sl-box}[[4]{.sl-num}[Enforcement]{.sl-name}[How fast was enforcement?]{.sl-q}[First final decisions after 12 to 13 months]{.sl-a}](#enforcement){.sl-box}[[5]{.sl-num}[Australia]{.sl-name}[What can Treasury promise?]{.sl-q}[Deadlines for offering alternatives]{.sl-a}](#australia){.sl-box}
 :::
 
-[Scroll down, or click a step: each one asks a question, answers it and shows the evidence. Hover over any chart for details; in step 3, **click a country** to follow it. [Sources and methods](#data) are at the end.]{.note}
 :::
 
 ## Row
@@ -538,7 +530,7 @@ The DMA changed EU law at once and market conditions about halfway, but people's
 
 [16 of 16]{.bignum} [protections the Contestability Index measures are now full in EU law]{.bigcap}
 
-**Yes, at once.** Before its obligations applied, EU law fully covered only 1 of the 16 protections in search and 2 in app stores. By mid-2026 the EU and Germany cover all of them. Japan, whose smartphone act took full effect in December 2025, covers most (`{r} law_index("Japan")`). The United Kingdom (`{r} law_index("United Kingdom")`) and Australia (`{r} law_index("Australia")`) cover few.
+Before the DMA’s obligations applied, EU law fully covered only 1 of the 16 protections in search and 2 in app stores. By mid-2026 the EU and Germany cover all of them. Japan, whose smartphone act took full effect in December 2025, covers most (`{r} law_index("Japan")`). The United Kingdom (`{r} law_index("United Kingdom")`) and Australia (`{r} law_index("Australia")`) cover few.
 
 Australia's proposed regime and a bill would cover `{r} n_proposal` of the 16, so on paper the gap can close quickly.
 :::
@@ -564,28 +556,24 @@ interactive(fig_law, 10, 6.4)
 
 [Did the market follow the law?]{.question}
 
-[≈ 0.5]{.bignum} [the market index in three EU markets (0.48 to 0.53), where the legal index is 1.00]{.bigcap}
+[≈ 0.5]{.bignum} [the market index across three EU markets (0.48 to 0.53), compared with a legal index of 1.00]{.bigcap}
 
-**About halfway.** The index's market layer scores what can be observed: whether a choice screen is shown, whether rival app stores operate, whether a default can be changed.
+The market index tracks what people can actually do. Can they change a default, choose a browser on a choice screen or use a rival app store?
 
-In all three EU markets the market index rose from between 0.11 and 0.28 to about 0.5: half of what the law requires.
+The three markets started at different levels in December 2023, from 0.11 to 0.28. By July 2026, all three scored close to 0.50.
 :::
 
 ### Column {width="70%"}
 
 ::: {.card .figure}
 ```{r}
-interactive(fig_slope, 10, 5.6)
+interactive(fig_indices, 10, 4.75)
 ```
-
-::: {.hint}
-[Hover]{.tag} over a point for its value.
-:::
 :::
 
 ::: {.card .figure}
 ::: {.lead-in}
-[Each indicator.]{.subhead} Gray circles are December 2023, blue dots July 2026. Most indicators moved from none to partial; only service removal on the App Store reached full.
+Of the `{r} nrow(scored)` market indicators with scores for both dates, `{r} sum(scored$before == 0 & scored$after == 0.5)` moved from none to partial. Only service removal on the App Store went from none to full.
 :::
 
 ```{r}
@@ -608,16 +596,14 @@ interactive(fig_market, 10, 7)
 
 [`{r} change_of("EU27")` vs `{r} change_of("AU")`]{.bignum} [points the Safari ratio fell in the EU and in Australia, which has no choice screen]{.bigcap}
 
-**Little more inside the EU than outside it.** From March 2024 Apple had to show iPhone users in the EU a browser choice screen, and Google a search-engine choice screen on Android and in Chrome. If the screens moved people, Safari and Google should have fallen more inside the EU.
+In March 2024, Apple had to offer EU iPhone users a choice of browser. Google had to offer a choice of search engine on Android and in Chrome. If those screens changed browsing habits, we would expect a larger drop in Safari and Google use inside the EU.
 
 ::: {.mini-figure}
-[Outside Europe, for comparison]{.subhead}
+[How the Safari ratio changed outside Europe]{.subhead}
 
 ```{r}
 div(class = "outside-bars", bars)  # inside a tag the widget keeps its own height
 ```
-
-[*Japan has had its own choice screen since December 2025. [Click]{.tag} a bar to follow that country under "Did the fall last?".]{.note}
 :::
 :::
 
@@ -625,11 +611,11 @@ div(class = "outside-bars", bars)  # inside a tag the widget keeps its own heigh
 
 ::: {.card .figure}
 ::: {.lead-in}
-[Inside Europe.]{.subhead} The median EU country fell `{r} median_change("EU member state")` points and the median other European country `{r} median_change("Rest of Europe")`: a gap of `{r} median_gap` points, small next to the fall itself. Countries started from about the same level (on average `{r} start_of("EU member state")` in the EU and `{r} start_of("Rest of Europe")` elsewhere in Europe), and a country's starting level does not predict how far it fell (correlation `{r} start_cor`).
+The median drop in the Safari ratio was `{r} median_gap` points larger in the EU, based on unrounded values. The two groups started at similar levels, averaging `{r} start_of("EU member state")` inside the EU and `{r} start_of("Rest of Europe")` elsewhere in Europe. The correlation between a country's starting ratio and its subsequent change was `{r} start_cor`.
 :::
 
 ```{r}
-interactive(fig_map, 10, 7.3)
+interactive(fig_distribution, 10, 4.9)
 ```
 
 ::: {.hint}
@@ -639,23 +625,29 @@ interactive(fig_map, 10, 7.3)
 
 ::: {.card .figure}
 ::: {.lead-in}
-[Every European country.]{.subhead} Each small chart is one country's monthly line, placed roughly where the country is on the map. Blue lines are EU members, gray lines are not; they fall alike. The [EU-27]{.nb} average is in the top right.
+The averages hide a reversal. From April to September 2024, the EU Safari ratio averaged `{r} num1(gap_means$avg[gap_means$window == "early"])` points above Australia's. From March to August 2026, it averaged `{r} num1(abs(gap_means$avg[gap_means$window == "late"]))` points below. The timing alone cannot tell us why the gap changed.
 :::
 
 ```{r}
-interactive(fig_europe, 10, 7.6)
+interactive(fig_gap, 10.3, 5.4)
 ```
-
-::: {.hint}
-[Hover]{.tag} over a line for the country's averages.
-:::
 :::
 
 ::: {.card .figure}
 ::: {.lead-in}
-[Did the fall last?]{.subhead} Averages can mislead. Ireland, the EU's largest fall (`{r} change_of("IE")`), dropped from `{r} ireland[1]` in February 2024 to `{r} ireland[2]` in July 2024 and was back to `{r} ireland[3]` by October 2025.
+Comparing the same two six-month periods within each EU country, the ratio fell in `{r} sum(country_windows$delta < 0)` of `{r} n_eu` countries. Ireland was the exception. Its average rose from `{r} num1(country_windows$early[country_windows$iso2 == "IE"])` to `{r} num1(country_windows$late[country_windows$iso2 == "IE"])`.
+:::
 
-[Click]{.tag} **a country on the map**, or pick one from the list, to see its monthly line and its averages next to the [EU-27's]{.nb}. Clear resets.
+```{r}
+interactive(fig_heat, 10.5, 8.3)
+```
+:::
+
+::: {.card .figure}
+::: {.lead-in}
+Why does Ireland also have the largest drop in the EU (`{r} change_of("IE")` points) in the full before-and-after comparison? The monthly line shows a sharp fall followed by a recovery. Its Safari ratio fell from `{r} ireland[1]` in February 2024 to `{r} ireland[2]` in July 2024 and was back to `{r} ireland[3]` by October 2025.
+
+Click a country on the map to see its monthly line and its averages next to the [EU-27's]{.nb}.
 :::
 
 ```{r}
@@ -676,7 +668,7 @@ div(class = "explorer",
 
 ::: {.card .figure}
 ::: {.lead-in}
-[Search engines.]{.subhead} Google's share of search fell `{r} change_of("EU27", "google_change")` points in the EU and `{r} change_of("AU", "google_change")` in Australia. The EU sits in the middle of the countries outside it. Each small dot is one member state.
+Google's share of search fell `{r} change_of("EU27", "google_change")` points in the EU and `{r} change_of("AU", "google_change")` in Australia. The EU sits in the middle of the countries outside it. Each small dot is one member state.
 :::
 
 ```{r}
@@ -699,9 +691,9 @@ interactive(fig_search, 10, 5.6)
 
 [12–13 months]{.bignum} [from the obligations applying to the first final decisions]{.bigcap}
 
-**More than a year, and against three of seven gatekeepers.** The Commission opened proceedings against Alphabet, Apple and Meta on 25 March 2024. Apple's first final decisions came on 19 March 2025 and Meta's non-compliance decision on 23 April 2025. Alphabet reached preliminary findings in April 2026.
+On 25 March 2024, the Commission opened proceedings against three of the seven gatekeepers, Alphabet, Apple and Meta. Apple's first final decisions came on 19 March 2025 and Meta's non-compliance decision on 23 April 2025. Alphabet reached preliminary findings in April 2026.
 
-Amazon, Booking, ByteDance and Microsoft have faced no formal proceedings.
+The Commission's register shows no formal proceedings against Amazon, Booking, ByteDance or Microsoft through 29 May 2026.
 :::
 
 ### Column {width="70%"}
@@ -710,38 +702,26 @@ Amazon, Booking, ByteDance and Microsoft have faced no formal proceedings.
 ```{r}
 interactive(fig_stages, 10, 5)
 ```
-
-::: {.hint}
-[Hover]{.tag} over a mark for the decisions behind it.
-:::
 :::
 
 ::: {.card .figure}
 ::: {.lead-in}
-[Every decision over time.]{.subhead} Proceedings opened 18 days after the obligations applied; the first final decisions (diamonds) came about a year later.
+The Commission opened proceedings 18 days after the obligations took effect. The diamonds mark final decisions, the first of which came about a year later.
 :::
 
 ```{r}
 interactive(fig_timeline, 10, 6)
 ```
-
-::: {.hint}
-[Hover]{.tag} over a mark for the decisions behind it.
-:::
 :::
 
 ::: {.card .figure}
 ::: {.lead-in}
-[The obligations at issue.]{.subhead} Interoperability (`{r} cases_for(13)` cases) and anti-steering (`{r} cases_for(7)`) drew the most formal proceedings.
+Interoperability (`{r} cases_for(13)` cases) and anti-steering (`{r} cases_for(7)`) drew the most formal proceedings.
 :::
 
 ```{r}
 interactive(fig_bars, 10, 5.6)
 ```
-
-::: {.hint}
-[Hover]{.tag} over a bar for the cases behind it.
-:::
 :::
 
 ## Row
@@ -755,11 +735,9 @@ interactive(fig_bars, 10, 5.6)
 
 [`{r} n_proposal` of 16]{.bignum} [protections Australia's proposed regime and a bill would cover]{.bigcap}
 
-**Process, not market shares.**
-
-1. **Legislate, but promise process, not market shares.** Choice screens and new terms can be required at once, but in the EU they moved markets only partly and users little more than elsewhere.
-2. **Plan the ACCC's work around the obligations that met resistance.** Interoperability (`{r} cases_for(13)` cases) and anti-steering (`{r} cases_for(7)`) needed the most formal proceedings, and both are in Australia's proposal. Expect a year or more before final decisions.
-3. **Measure from the start.** Record Australian browser and search shares and market conditions before the regime begins, with comparison countries chosen in advance.
+1. Treasury can legislate for choice screens and new terms, but the EU experience gives it little basis for promising a specific shift in market shares.
+2. The ACCC should plan for a year or more before final decisions. Interoperability (`{r} cases_for(13)` cases) and anti-steering (`{r} cases_for(7)`) drew the most formal proceedings in the EU. Both are in Australia's proposal.
+3. Before the regime begins, Treasury should record Australian browser and search shares, assess market conditions and choose comparison countries.
 :::
 
 ### Column {width="70%"}
@@ -772,6 +750,15 @@ interactive(fig_scorecard, 10, 7)
 ::: {.hint}
 [Read]{.tag} across a row to see what a protection did in the EU next to where Australia stands. [Hover]{.tag} over a cell for the evidence behind it.
 :::
+:::
+
+## Row
+
+::: {.card title="Next steps"}
+1. Extend the series beyond August 2026 and update the case register. Use Japan's December 2025 choice screen as a second test.
+2. Compare the EU with a weighted group of non-EU countries that followed a similar trend before March 2024.
+3. Request choice-screen data from Apple and Google and follow a panel of users to see who keeps a new default after 90 days.
+4. Score Australian search and app stores before the regime begins, using the same indicators as in the EU.
 :::
 
 ## Row
@@ -794,6 +781,7 @@ interactive(fig_scorecard, 10, 7)
 
 ::: {.card title="Methods and limits"}
 - **Safari ratio:** 100 × Safari's share ÷ iOS's share of mobile page views. Safari runs only on Apple devices, so this is roughly Safari's share of iPhone browsing. Before = January 2022 to February 2024, after = April 2024 to August 2026; March 2024 is left out.
+- **Six-month comparisons** use April–September 2024 and March–August 2026. The bars subtract Australia's monthly Safari ratio from the EU-27's. The heatmap subtracts each country's first six-month average from each monthly value.
 - **EU-27:** member states weighted by population × the share of people aged 16–74 who use the internet. 2026 uses the 2025 weights.
 - **Index:** each score is 0, 0.5 or 1; a legal score is the lowest of existence, scope and enforceability. The index is the mean of four dimensions, each the mean of its scored items.
 - **Limits:** Statcounter counts page views on sites that use its tracker, not people, and publishes no margins of error. The comparisons are descriptive and cannot isolate the choice screens' effect. The register lists only formal decisions, not negotiations.
@@ -801,19 +789,18 @@ interactive(fig_scorecard, 10, 7)
 
 ## Row
 
-::: {.card title="Next steps"}
-1. Add the months after August 2026 and a new export of the case register. Japan, which got its own choice screen in December 2025, then becomes a second test.
-2. Replace the before-and-after averages with a design that accounts for earlier trends, such as difference-in-differences or a synthetic control built from the non-EU countries.
-3. Collect evidence on people rather than page views: choice-screen statistics from Apple and Google, browser downloads, or a panel survey of users.
-4. Extend the index's market layer beyond three EU markets, and score Australia's markets now as a baseline for the regime.
-:::
-
 ::: {.card title="Reproduce"}
-All data, code and this page are in the [GitHub repository](https://github.com/Zycheng114514/dma-lessons-for-australia). `Rscript R/01_prepare_data.R` builds the tables in `data/processed` from the raw files, and `quarto render` builds this dashboard. Made for PPOL 5202 Data Visualization for Data Science, Georgetown University, Fall 2026.
+All data, code and this page are in the [GitHub repository](https://github.com/Zycheng114514/dma-lessons-for-australia).
 :::
 
 ## Row
 
 ::: {.card title="AI use"}
-[To be written by me: which tools I used, the instructions I gave, how I used the results, and what I changed or debugged.]
+I designed the code architecture myself, separating data preparation, chart creation and dashboard rendering. I developed the analysis for the Australian Treasury and organized the walkthrough around five policy questions, drawing on my earlier visualization exercises, Design Brief and Interactive Brief.
+
+I used AI tools to turn my analysis into a Quarto dashboard. They helped with implementation details, including writing and running R code, linking the interactive charts, refining the layout, colors and typography, and polishing the text. I also used AI to organize the project files for GitHub and check that the dashboard could be rebuilt from the raw data.
+
+I asked OpenAI Codex for ways to show what the averages might hide. It suggested the monthly EU–Australia gap chart and the country-by-month heatmap. I am responsible for verifying the comparisons against the monthly data and interpreting what they mean for Australia.
+
+Codex also suggested the side-by-side bars comparing legal and market scores. It corrected a rounding error by calculating the difference between medians before rounding and tested the map and country selector.
 :::
