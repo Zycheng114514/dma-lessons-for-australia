@@ -4,7 +4,7 @@
 
 Zhiyang (Chris) Cheng · PPOL 5202 Data Visualization for Data Science · Georgetown University · Fall 2026
 
-What can Australia promise when it gives people a choice of browser? The dashboard follows one decision across four sections. It compares legal and market scores, explores Safari use, traces the European Commission’s iOS choice case and proposes a 90-day follow-up for Australia.
+What can the Australian Treasury promise under its proposed Digital Competition Regime? The dashboard examines legal coverage, practical market access, browser and search use, enforcement and priorities for Australia. The case timeline highlights Apple’s iOS proceedings. The final scorecard compares Australian proposals with EU market changes and case counts.
 
 By mid-2026, legal scores reached 1.00 across three EU markets while market scores ranged from 0.48 to 0.53. The average Safari ratio fell by 9.5 points in the EU and 8.7 in Australia. The EU ratio was higher than Australia’s until October 2025, then stayed lower through August 2026. These descriptive comparisons cannot isolate the impact of browser choice screens.
 
@@ -32,7 +32,7 @@ The site uses the `/docs` folder of the `main` branch. In a new repository, choo
 | `index.qmd` | Quarto dashboard with a linked map and monthly line chart built in R with Plotly and Crosstalk |
 | `_quarto.yml` | Sets the render target and the GitHub Pages output directory |
 | `R/01_prepare_data.R` | Reads the raw files and writes the tables in `data/processed/` |
-| `R/02_figures.R` | Builds five ggplot2 figures with ggiraph interactions (paired bars, dot plot, monthly gap, timeline and scorecard) |
+| `R/02_figures.R` | Builds nine ggplot2 figures with ggiraph interactions, from the legal matrix to the Australian scorecard |
 | `R/theme_project.R` | The project's colours, type and chart conventions (version 2 of the design brief's theme) |
 | `data/raw/` | The inputs, unchanged. `MANIFEST.csv` gives the download link, date and MD5 of each Statcounter and Eurostat file; `contestability_index/` and `dma_cases/` have their own README |
 | `data/processed/` | Tidy tables made by `R/01_prepare_data.R` |
@@ -45,7 +45,7 @@ The site uses the `/docs` folder of the `main` branch. In a new repository, choo
 | Contestability Index, legal and market layers (Cheng, Xu and Yakout), database of 24 September 2026, [published here](https://zycheng114514.github.io/contestability-index/) | Legal protection in 9 jurisdictions; market conditions in 3 EU markets | CC BY 4.0 |
 | [Statcounter Global Stats](https://gs.statcounter.com/), Jan 2022 to Aug 2026 | Safari, iOS and Google shares of page views in 60 countries | CC BY-SA 3.0 |
 | Eurostat, `demo_pjan` and `isoc_ci_ifp_iu` | Weights for the EU-27 average | CC BY 4.0 |
-| European Commission, [DMA case register](https://digital-markets-act-cases.ec.europa.eu/search), exported 29 May 2026 | Compliance timeline and the three switching protections in case DMA.100185 | Commission reuse policy |
+| European Commission, [DMA case register](https://digital-markets-act-cases.ec.europa.eu/search), exported 29 May 2026 | Compliance timeline and case counts by protection | Commission reuse policy |
 | Natural Earth 1:50m, through rnaturalearthdata | Country boundaries | Public domain |
 
 The charts and tables derived from Statcounter data are shared under CC BY-SA 3.0.
