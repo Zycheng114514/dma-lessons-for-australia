@@ -733,8 +733,4 @@ All data, code and this page are in the [GitHub repository](https://github.com/Z
 I designed the code architecture myself, separating data preparation, chart creation and dashboard rendering. With help from AI, I integrated my earlier visualization exercises, Design Brief and Interactive Brief into this final project.
 
 I used AI tools to turn my analysis into a Quarto dashboard. They helped me write and run R code, link the interactive charts, refine the layout, colors and typography, and polish the text. I also used AI to organize the project files, verify that the dashboard could be rebuilt from the raw data, and push the project to GitHub. That push triggered a GitHub Actions workflow that published the dashboard on GitHub Pages.
-
-I used ChatGPT to document three visualization ideas I explored with OpenAI Codex. When I asked what the before-and-after averages might hide, Codex suggested plotting the monthly gap in the Safari ratio between the EU and Australia and using a heatmap to show how the ratio changed in each EU country over time. It also suggested paired bars to compare legal and market scores at two points in time. I am responsible for checking these comparisons against the underlying data and interpreting what they mean for Australia.
-
-I asked Codex to shorten the walkthrough and remove charts that repeated the same information. It also fixed a rounding error by calculating the difference between the two median declines before rounding the result. Codex tested whether clicking Ireland on the map and selecting Australia from the menu updated the monthly line and the averages shown below it.
 :::

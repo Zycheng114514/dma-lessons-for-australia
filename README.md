@@ -34,7 +34,7 @@ The site uses the `/docs` folder of the `main` branch. In a new repository, choo
 | `R/01_prepare_data.R` | Reads the raw files and writes the tables in `data/processed/` |
 | `R/02_figures.R` | Builds nine ggplot2 figures with ggiraph interactions, from the legal matrix to the Australian scorecard |
 | `R/theme_project.R` | The project's colours, type and chart conventions (version 2 of the design brief's theme) |
-| `data/raw/` | The inputs, unchanged. `MANIFEST.csv` gives the download link, date and MD5 of each Statcounter and Eurostat file; `contestability_index/` and `dma_cases/` have their own README |
+| `data/raw/` | The original data, with English font names in the Excel theme. `MANIFEST.csv` gives the download link, date and MD5 of each Statcounter and Eurostat file; `contestability_index/` and `dma_cases/` have their own README |
 | `data/processed/` | Tidy tables made by `R/01_prepare_data.R` |
 | `docs/` | The rendered dashboard (`index.html`), served by GitHub Pages |
 
