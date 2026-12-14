@@ -732,7 +732,7 @@ All data, code and this page are in the [GitHub repository](https://github.com/Z
 ::: {.card title="AI use"}
 I designed the code architecture myself, separating data preparation, chart creation and dashboard rendering. With help from AI, I integrated my earlier visualization exercises, Design Brief and Interactive Brief into this final project.
 
-I used AI tools to turn my analysis into a Quarto dashboard. They helped with implementation details, including writing and running R code, linking the interactive charts, refining the layout, colors and typography, and polishing the text. I also used AI to organize the project files for GitHub and check that the dashboard could be rebuilt from the raw data.
+I used AI tools to turn my analysis into a Quarto dashboard. They helped with implementation details, including writing and running R code, linking the interactive charts, refining the layout, colors and typography, and polishing the text. I also used AI to organize the project files, verify that the dashboard could be rebuilt from the raw data, and push the project to GitHub. That push triggered a GitHub Actions workflow that published the dashboard on GitHub Pages.
 
 I asked OpenAI Codex for ways to show what the averages might hide. It suggested the monthly EU–Australia gap chart and a country-by-month heatmap. I also asked Codex to shorten the walkthrough and remove repeated charts while keeping the evidence behind the policy recommendations. I am responsible for verifying the comparisons against the monthly data and interpreting what they mean for Australia.
 
